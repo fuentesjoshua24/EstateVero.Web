@@ -1,0 +1,200 @@
+<div class="account-page">
+  <header class="page-header">
+    <p class="eyebrow">{{ postFlow ? 'Post a property' : 'My account' }}</p>
+    <h1>{{ postFlow ? 'Complete your seller profile' : 'Seller profile' }}</h1>
+    <p>
+      @if (postFlow) {
+        We ask for these details once, before your first listing. Buyers see your display name and mobile number;
+        your legal name and documents stay private.
+      } @else {
+        Shown on your listings. Your legal name and documents are only seen by EstateVero administrators.
+      }
+    </p>
+  </header>
+  @if (!postFlow) { <app-account-nav /> }
+
+  @if (loading()) {
+    <p class="hint" role="status">Loading…</p>
+  } @else {
+    @if (status(); as s) {
+      @if (s.missing.length) {
+        <div class="alert alert-warning missing" role="status">
+          <strong>Before you can post:</strong>
+          <ul>
+            @for (item of s.missing; track item.code) { <li>{{ item.message }}</li> }
+          </ul>
+        </div>
+      } @else if (!postFlow) {
+        <p class="alert alert-success" role="status">
+          Your seller profile is complete. <a routerLink="/sell">Post a property</a>
+        </p>
+      }
+      @if (needsEmail()) {
+        <p class="alert alert-info">
+          Verify your email address from <a routerLink="/account">My account</a> first. You can still fill in the form below.
+        </p>
+      }
+    }
+    @if (saved()) { <p class="alert alert-success" role="status">{{ saved() }}</p> }
+    @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Seller details</h2>
+          <p>Required for everyone who posts a property.</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form class="form-stack wide-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <fieldset class="choice-group">
+            <legend>I am posting as</legend>
+            @for (type of profileTypes; track type) {
+              <label class="checkbox-field">
+                <input type="radio" formControlName="profileType" [value]="type" />
+                <span>{{ profileTypeLabels[type] }}</span>
+              </label>
+            }
+          </fieldset>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="legal-name">Full legal name</label>
+              <input id="legal-name" type="text" formControlName="legalName" maxlength="150" autocomplete="name" aria-describedby="legal-hint" />
+              <small id="legal-hint" class="hint">Private. Used only for review.</small>
+              @if (invalid('legalName')) { <p class="field-error">Enter your full legal name.</p> }
+            </div>
+            <div class="form-field">
+              <label for="display-name">Display name</label>
+              <input id="display-name" type="text" formControlName="displayName" maxlength="80" aria-describedby="display-hint" />
+              <small id="display-hint" class="hint">Shown on your listings.</small>
+              @if (invalid('displayName')) { <p class="field-error">Enter a display name.</p> }
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="seller-mobile">Mobile number</label>
+            <input id="seller-mobile" type="tel" formControlName="mobileNumber" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="0917 123 4567" aria-describedby="mobile-hint" />
+            <small id="mobile-hint" class="hint">Shown to signed-in buyers so they can contact you.</small>
+            @if (invalid('mobileNumber')) { <p class="field-error">Enter a Philippine mobile number, e.g. 0917 123 4567.</p> }
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="seller-city">City / Municipality</label>
+              <input id="seller-city" type="text" formControlName="city" maxlength="100" autocomplete="address-level2" />
+              @if (invalid('city')) { <p class="field-error">Enter your city or municipality.</p> }
+            </div>
+            <div class="form-field">
+              <label for="seller-province">Province</label>
+              <input id="seller-province" type="text" formControlName="province" maxlength="100" autocomplete="address-level1" />
+              @if (invalid('province')) { <p class="field-error">Enter your province.</p> }
+            </div>
+          </div>
+
+          @if (isAgent()) {
+            <div class="sub-section">
+              <h3>PRC license</h3>
+              <p class="hint">Licensed brokers and accredited salespersons only. An administrator checks your license against PRC records with your first listing.</p>
+              @if (status()?.license; as license) {
+                <p>
+                  @switch (license.status) {
+                    @case ('Verified') { <span class="badge badge-success">License verified</span> }
+                    @case ('Rejected') { <span class="badge badge-danger">License not accepted</span> }
+                    @default { <span class="badge badge-warning">License not yet verified</span> }
+                  }
+                </p>
+                @if (license.status === 'Rejected' && license.rejectionReason) {
+                  <p class="alert" role="alert">Reason: {{ license.rejectionReason }}</p>
+                }
+              }
+              <div class="form-field">
+                <label for="agent-role">Professional role</label>
+                <select id="agent-role" formControlName="agentRole">
+                  @for (role of agentRoles; track role) { <option [value]="role">{{ agentRoleLabels[role] }}</option> }
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="license-number">PRC license / accreditation no.</label>
+                  <input id="license-number" type="text" formControlName="licenseNumber" maxlength="30" />
+                  @if (agentMissing('licenseNumber')) { <p class="field-error">Enter your license number.</p> }
+                </div>
+                <div class="form-field">
+                  <label for="license-expiry">License expiry date</label>
+                  <input id="license-expiry" type="date" formControlName="licenseExpiresOn" />
+                  @if (agentMissing('licenseExpiresOn')) { <p class="field-error">Enter the expiry date.</p> }
+                </div>
+              </div>
+              @if (isSalesperson()) {
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="broker-name">Supervising broker's name</label>
+                    <input id="broker-name" type="text" formControlName="supervisingBrokerName" maxlength="150" />
+                    @if (agentMissing('supervisingBrokerName')) { <p class="field-error">Enter your supervising broker's name.</p> }
+                  </div>
+                  <div class="form-field">
+                    <label for="broker-license">Broker's license no.</label>
+                    <input id="broker-license" type="text" formControlName="supervisingBrokerLicenseNumber" maxlength="30" />
+                    @if (agentMissing('supervisingBrokerLicenseNumber')) { <p class="field-error">Enter the broker's license number.</p> }
+                  </div>
+                </div>
+              }
+              <div class="form-field">
+                <label for="agency">Agency / brokerage name <span class="optional">(optional)</span></label>
+                <input id="agency" type="text" formControlName="agencyName" maxlength="150" />
+              </div>
+            </div>
+          }
+
+          <label class="checkbox-field" for="seller-terms">
+            <input id="seller-terms" type="checkbox" formControlName="acceptSellerTerms" />
+            <span>I accept the <a routerLink="/terms" target="_blank">Seller Terms and Listing Policy</a>.</span>
+          </label>
+          @if (invalid('acceptSellerTerms')) { <p class="field-error">You must accept the Seller Terms to post.</p> }
+          <label class="checkbox-field" for="privacy">
+            <input id="privacy" type="checkbox" formControlName="acceptPrivacy" />
+            <span>I consent to EstateVero processing my details to review and publish my listings, under the Data Privacy Act of 2012 (RA 10173).</span>
+          </label>
+          @if (invalid('acceptPrivacy')) { <p class="field-error">Your consent is required to post.</p> }
+
+          <div>
+            <button class="btn btn-primary" type="submit" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : postFlow ? 'Save and continue' : 'Save seller profile' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </article>
+
+    @if (isAgent() && profileSaved() && status()?.profile?.profileType === 'Agent') {
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>PRC ID</h2>
+            <p>A photo of the front of your PRC ID. Private: only EstateVero administrators can see it.</p>
+          </div>
+          @if (status()?.prcIdUploaded) { <span class="badge badge-success">Uploaded</span> }
+          @else { <span class="badge badge-warning">Needed</span> }
+        </div>
+        <div class="panel-body form-stack">
+          @if (uploadError()) { <p class="alert" role="alert">{{ uploadError() }}</p> }
+          <div class="form-field">
+            <label for="prc-id">{{ status()?.prcIdUploaded ? 'Replace the photo' : 'Photo of your PRC ID' }}</label>
+            <input id="prc-id" type="file" accept="image/jpeg,image/png,image/webp" (change)="chooseFile($event)" />
+            <small class="hint">JPEG, PNG or WebP.</small>
+          </div>
+          <div>
+            <button class="btn btn-secondary" type="button" [disabled]="uploading() || !prcFile()" (click)="uploadPrcId()">
+              {{ uploading() ? 'Uploading…' : 'Upload PRC ID' }}
+            </button>
+          </div>
+        </div>
+      </article>
+      @if (!postFlow && status(); as s) {
+        @if (s.license?.role === 'LicensedBroker') { <app-agency-registration [status]="s" (uploaded)="status.set($event)" /> }
+        <p class="hint">A verified agent or agency can show a badge on their listings. <a routerLink="/account/badge">See the badges</a></p>
+      }
+    }
+  }
+</div>

@@ -1,0 +1,143 @@
+<header class="page-header">
+  <p class="eyebrow">Administration</p>
+  <h1>Categories and amenities</h1>
+  <p>What sellers can choose. Categories decide which specifications a listing must fill in before it can be submitted.</p>
+</header>
+
+@if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+
+@if (loading()) {
+  <p role="status">Loading…</p>
+} @else {
+  <article class="panel" aria-labelledby="categories-title">
+    <div class="panel-header">
+      <div>
+        <h2 id="categories-title">Property categories</h2>
+        <p>Categories in use cannot be deleted. Deactivate them to stop new listings from choosing them.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="editCategory(null)">Add category</button>
+    </div>
+    @if (categoryError()) { <p class="alert table-alert" role="alert">{{ categoryError() }}</p> }
+    @if (categoryMessage()) { <p class="alert alert-success table-alert" role="status">{{ categoryMessage() }}</p> }
+
+    @if (categoryEditing(); as editing) {
+      <form class="editor" [formGroup]="categoryForm" (submit)="$event.preventDefault(); saveCategory()" novalidate>
+        <h3>{{ editing === 'new' ? 'New category' : 'Edit category' }}</h3>
+        <div class="editor-row">
+          <div class="form-field">
+            <label for="category-name">Name</label>
+            <input id="category-name" type="text" formControlName="name" maxlength="60" />
+            @if (categoryForm.controls.name.touched && categoryForm.controls.name.invalid) { <p class="field-error">Enter 2 to 60 characters.</p> }
+          </div>
+          <div class="form-field">
+            <label for="category-slug">URL slug (optional)</label>
+            <input id="category-slug" type="text" formControlName="slug" maxlength="60" placeholder="Generated from the name" />
+            @if (categoryForm.controls.slug.invalid) { <p class="field-error">Lower-case letters, digits and single dashes, e.g. house-and-lot.</p> }
+          </div>
+          <div class="form-field narrow">
+            <label for="category-order">Order</label>
+            <input id="category-order" type="number" formControlName="sortOrder" min="0" max="10000" />
+          </div>
+        </div>
+        <fieldset class="checks">
+          <legend>Required on submission</legend>
+          <label class="checkbox-field"><input type="checkbox" formControlName="requiresBedrooms" /> Bedrooms</label>
+          <label class="checkbox-field"><input type="checkbox" formControlName="requiresBathrooms" /> Bathrooms</label>
+          <label class="checkbox-field"><input type="checkbox" formControlName="requiresFloorArea" /> Floor area</label>
+          <label class="checkbox-field"><input type="checkbox" formControlName="requiresLotArea" /> Lot area</label>
+        </fieldset>
+        <label class="checkbox-field"><input id="category-active" type="checkbox" formControlName="isActive" /> Active (sellers can choose it)</label>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="categoryBusy()">Save category</button>
+          <button class="btn btn-secondary" type="button" (click)="categoryEditing.set(null)">Cancel</button>
+        </div>
+      </form>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Required</th><th scope="col">Listings</th><th scope="col">Status</th>
+            <th scope="col"><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          @for (c of categories(); track c.id) {
+            <tr>
+              <td data-label="Name"><span class="name"><strong>{{ c.name }}</strong><small>{{ c.slug }} · order {{ c.sortOrder }}</small></span></td>
+              <td data-label="Required">{{ required(c) }}</td>
+              <td data-label="Listings">{{ c.listingCount }}</td>
+              <td data-label="Status">
+                @if (c.isActive) { <span class="badge badge-success">Active</span> } @else { <span class="badge">Inactive</span> }
+              </td>
+              <td class="actions-cell">
+                <button class="link-button" type="button" (click)="editCategory(c)" [attr.aria-label]="'Edit ' + c.name">Edit</button>
+                @if (c.listingCount === 0) {
+                  <button class="link-button danger" type="button" (click)="deleteCategory(c)" [attr.aria-label]="'Delete ' + c.name">Delete</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel" aria-labelledby="amenities-title">
+    <div class="panel-header">
+      <div>
+        <h2 id="amenities-title">Amenities</h2>
+        <p>Inactive amenities stay on listings that already have them.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="editAmenity(null)">Add amenity</button>
+    </div>
+    @if (amenityError()) { <p class="alert table-alert" role="alert">{{ amenityError() }}</p> }
+    @if (amenityMessage()) { <p class="alert alert-success table-alert" role="status">{{ amenityMessage() }}</p> }
+
+    @if (amenityEditing(); as editing) {
+      <form class="editor" [formGroup]="amenityForm" (submit)="$event.preventDefault(); saveAmenity()" novalidate>
+        <h3>{{ editing === 'new' ? 'New amenity' : 'Edit amenity' }}</h3>
+        <div class="editor-row">
+          <div class="form-field">
+            <label for="amenity-name">Name</label>
+            <input id="amenity-name" type="text" formControlName="name" maxlength="60" />
+            @if (amenityForm.controls.name.touched && amenityForm.controls.name.invalid) { <p class="field-error">Enter 2 to 60 characters.</p> }
+          </div>
+          <div class="form-field narrow">
+            <label for="amenity-order">Order</label>
+            <input id="amenity-order" type="number" formControlName="sortOrder" min="0" max="10000" />
+          </div>
+        </div>
+        <label class="checkbox-field"><input id="amenity-active" type="checkbox" formControlName="isActive" /> Active (sellers can choose it)</label>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="amenityBusy()">Save amenity</button>
+          <button class="btn btn-secondary" type="button" (click)="amenityEditing.set(null)">Cancel</button>
+        </div>
+      </form>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Listings</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          @for (a of amenities(); track a.id) {
+            <tr>
+              <td data-label="Name"><span class="name"><strong>{{ a.name }}</strong><small>order {{ a.sortOrder }}</small></span></td>
+              <td data-label="Listings">{{ a.listingCount }}</td>
+              <td data-label="Status">
+                @if (a.isActive) { <span class="badge badge-success">Active</span> } @else { <span class="badge">Inactive</span> }
+              </td>
+              <td class="actions-cell">
+                <button class="link-button" type="button" (click)="editAmenity(a)" [attr.aria-label]="'Edit ' + a.name">Edit</button>
+                @if (a.listingCount === 0) {
+                  <button class="link-button danger" type="button" (click)="deleteAmenity(a)" [attr.aria-label]="'Delete ' + a.name">Delete</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+}

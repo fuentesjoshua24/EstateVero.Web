@@ -1,0 +1,61 @@
+<div class="account-page">
+  <p class="back"><a routerLink="/account/listings">Back to my listings</a></p>
+  <header class="page-header">
+    <p class="eyebrow">My account</p>
+    <h1>Promote a listing</h1>
+    @if (offer(); as o) { <p>{{ o.listingTitle }}</p> }
+  </header>
+  <app-account-nav />
+
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (loading()) {
+    <p class="hint" role="status">Loading…</p>
+  } @else if (offer(); as o) {
+    @if (o.featuredUntil) {
+      <p class="alert alert-success">
+        Featured until {{ o.featuredUntil | date: 'MMM d, y, h:mm a' : '+0800' }}@if (o.homepageUntil) {, on the home page until {{ o.homepageUntil | date: 'MMM d, y, h:mm a' : '+0800' }}}.
+        Days you buy now are added after that.
+      </p>
+    }
+    @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
+    @if (o.credits; as c) {
+      <article class="panel credit" aria-labelledby="credit-title">
+        <div class="panel-body">
+          <h2 id="credit-title">Included in your {{ c.planName }} plan</h2>
+          <p>You have {{ credits(c.left) }} left. One credit puts this listing at the top of the search results for {{ days(c.days) }}. The next one expires on
+            {{ c.expiresAt | date: 'MMM d, y' : '+0800' }}.</p>
+          <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="useCredit(c.left)">Use 1 credit</button>
+        </div>
+      </article>
+    }
+    @if (o.problem) {
+      <p class="alert alert-warning">{{ o.problem }}</p>
+    } @else if (!o.packages.length) {
+      <p>No promotions are offered right now.</p>
+    } @else {
+      <form (submit)="$event.preventDefault(); buy()">
+        <fieldset class="packages">
+          <legend>Choose a promotion</legend>
+          @for (p of o.packages; track p.id) {
+            <label class="package">
+              <input type="radio" name="package" [value]="p.id" [formControl]="choice" />
+              <span class="package-main">
+                <strong>{{ p.name }}</strong>
+                <span>{{ placements[p.placement] }}</span>
+                @if (p.description) { <small>{{ p.description }}</small> }
+              </span>
+              <span class="package-price"><strong>{{ peso(p.price) }}</strong><small>{{ days(p.durationDays) }}</small></span>
+            </label>
+          }
+        </fieldset>
+        <ul class="notes">
+          <li>The promotion starts when your payment is confirmed and ends by itself. Nothing renews automatically.</li>
+          <li>Featured listings come first in the search results unless a visitor sorts them differently. The home page shows a changing selection.</li>
+          <li>The days keep running while the listing is not published, for example while it is archived or waiting for another review.</li>
+        </ul>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Opening the payment page…' : 'Continue to payment' }}</button>
+        <p class="hint">You pay on the secure page of PayMongo, our payment provider. EstateVero never sees your card or wallet details.</p>
+      </form>
+    }
+  }
+</div>

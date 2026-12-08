@@ -1,0 +1,33 @@
+:host { display: grid; gap: 20px; }
+.page-header { margin-bottom: 0; }
+.table-alert { margin: 16px 20px 0; }
+.editor { display: grid; gap: 14px; margin: 16px 20px; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--color-surface-2); }
+.editor h3 { margin: 0; color: var(--color-heading); font-size: 14px; }
+.editor-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.editor-row .form-field { flex: 1 1 200px; min-width: 0; }
+.editor-row .form-field.narrow { flex: 0 1 120px; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
+.checks legend { margin-bottom: 8px; color: var(--color-heading); font-size: 13px; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { padding: 10px 16px; color: var(--color-muted); background: var(--color-surface-2); text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+td { padding: 12px 16px; border-top: 1px solid var(--color-border); color: var(--color-text); vertical-align: middle; }
+.name { display: grid; gap: 2px; }
+.name strong { color: var(--color-heading); overflow-wrap: anywhere; }
+.name small { color: var(--color-muted); font-size: 12px; }
+.actions-cell { text-align: right; white-space: nowrap; }
+.actions-cell .link-button + .link-button { margin-left: 12px; }
+.link-button.danger { color: var(--color-danger); }
+
+@media (max-width: 640px) {
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr { padding: 10px 16px; border-top: 1px solid var(--color-border); }
+  td { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border: 0; }
+  td[data-label]::before { content: attr(data-label); flex-shrink: 0; overflow-wrap: normal; color: var(--color-muted); font-size: 12px; font-weight: 700; }
+  .actions-cell { justify-content: flex-end; }
+  .editor { margin: 12px 16px; }
+}

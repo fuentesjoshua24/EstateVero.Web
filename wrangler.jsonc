@@ -1,0 +1,16 @@
+
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "estatevero-web",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-11-22",
+  "assets": {
+    "directory": "./dist/EstateVero.Web/browser",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/properties/*", "/search", "/sitemap.xml", "/robots.txt"],
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "API_ORIGIN": "https://estatevero-api.example.invalid" // TODO: set to the hosted EstateVero API origin before deploying
+  }
+}

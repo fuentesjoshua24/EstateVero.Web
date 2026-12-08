@@ -1,0 +1,130 @@
+<div class="page">
+  <header class="page-header"><h1>{{ heading() }}</h1></header>
+
+  <form class="layout" [formGroup]="form" (ngSubmit)="apply()" novalidate>
+    <div class="top form-field">
+      <label class="sr-only" for="q">Search by place or keyword</label>
+      <div class="search-row">
+        <input id="q" type="search" formControlName="q" maxlength="100" placeholder="City, barangay or keyword" />
+        <button class="btn btn-primary" type="submit">Search</button>
+      </div>
+      <button class="btn btn-secondary filters-toggle" type="button" aria-controls="filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+        Filters{{ filterCount() ? ' (' + filterCount() + ')' : '' }}
+      </button>
+    </div>
+
+    <aside id="filters" class="panel filters" [class.open]="filtersOpen()" aria-label="Filters">
+      <div class="form-field">
+        <label for="listingType">Sale or rent</label>
+        <select id="listingType" formControlName="listingType">
+          <option value="">Any</option><option value="ForSale">For sale</option><option value="ForRent">For rent</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="category">Property type</label>
+        <select id="category" formControlName="category">
+          <option value="">Any</option>
+          @for (c of categories(); track c.id) { <option [value]="c.slug">{{ c.name }}</option> }
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="province">Province</label>
+        <select id="province" formControlName="province">
+          <option value="">Any</option>
+          @for (p of provinces(); track p) { <option [value]="p">{{ p }}</option> }
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="city">City or municipality</label>
+        <select id="city" formControlName="city">
+          <option value="">Any</option>
+          @for (c of cities(); track c.city) { <option [value]="c.city">{{ c.city }} ({{ c.count }})</option> }
+        </select>
+        @if (!form.controls.province.value) { <span class="hint">Choose a province first.</span> }
+      </div>
+      <div class="pair">
+        <div class="form-field"><label for="minPrice">Min price (₱)</label><input id="minPrice" type="number" min="0" inputmode="numeric" formControlName="minPrice" /></div>
+        <div class="form-field"><label for="maxPrice">Max price (₱)</label><input id="maxPrice" type="number" min="0" inputmode="numeric" formControlName="maxPrice" /></div>
+      </div>
+      @if (form.hasError('priceRange') && form.touched) { <p class="field-error" role="alert">The lowest price cannot be above the highest price.</p> }
+      <div class="pair">
+        <div class="form-field">
+          <label for="bedrooms">Bedrooms</label>
+          <select id="bedrooms" formControlName="bedrooms"><option value="">Any</option>@for (n of counts; track n) { <option [value]="n">{{ n }}+</option> }</select>
+        </div>
+        <div class="form-field">
+          <label for="bathrooms">Bathrooms</label>
+          <select id="bathrooms" formControlName="bathrooms"><option value="">Any</option>@for (n of counts; track n) { <option [value]="n">{{ n }}+</option> }</select>
+        </div>
+      </div>
+      <div class="pair">
+        <div class="form-field"><label for="minFloorArea">Min floor (sqm)</label><input id="minFloorArea" type="number" min="0" inputmode="decimal" formControlName="minFloorArea" /></div>
+        <div class="form-field"><label for="minLotArea">Min lot (sqm)</label><input id="minLotArea" type="number" min="0" inputmode="decimal" formControlName="minLotArea" /></div>
+      </div>
+      <div class="form-field">
+        <label for="furnishing">Furnishing</label>
+        <select id="furnishing" formControlName="furnishing">
+          <option value="">Any</option>
+          @for (f of furnishings; track f) { <option [value]="f">{{ furnishingLabels[f] }}</option> }
+        </select>
+      </div>
+      @if (amenities().length) {
+        <fieldset>
+          <legend>Amenities</legend>
+          @for (a of amenities(); track a.id) {
+            <label class="checkbox-field">
+              <input type="checkbox" [checked]="chosenAmenities().includes(a.id)" (change)="toggleAmenity(a.id, $event)" />
+              {{ a.name }}
+            </label>
+          }
+        </fieldset>
+      }
+      <button class="btn btn-primary btn-block" type="submit">Show results</button>
+      <a class="clear" routerLink="/search" [queryParams]="mapView() ? { view: 'map' } : {}">Clear all filters</a>
+    </aside>
+
+    <section class="results" aria-label="Results">
+      <nav class="views" aria-label="View">
+        <a class="btn btn-sm" routerLink="/search" [queryParams]="{ view: null }" queryParamsHandling="merge" [class.btn-primary]="!mapView()" [class.btn-secondary]="mapView()"
+          [attr.aria-current]="mapView() ? null : 'page'">List</a>
+        <a class="btn btn-sm" routerLink="/search" [queryParams]="{ view: 'map', page: null }" queryParamsHandling="merge" [class.btn-primary]="mapView()" [class.btn-secondary]="!mapView()"
+          [attr.aria-current]="mapView() ? 'page' : null">Map</a>
+      </nav>
+      @if (mapView()) {
+        <app-search-map [params]="params()" />
+      } @else {
+      <div class="results-bar">
+        <p role="status">
+          @if (loading()) { Loading… } @else if (!error()) { {{ totalCount() }} {{ totalCount() === 1 ? 'property' : 'properties' }} }
+        </p>
+        <div class="form-field sort">
+          <label for="sort">Sort</label>
+          <select id="sort" formControlName="sort" (change)="apply()">
+            @for (s of sorts; track s) { <option [value]="s">{{ sortLabels[s] }}</option> }
+          </select>
+        </div>
+      </div>
+
+      @if (error()) {
+        <p class="alert" role="alert">{{ error() }}</p>
+      } @else if (!loading() && !items().length) {
+        <div class="panel empty">
+          <p>{{ filterCount() || hasKeyword() ? 'No properties match your search. Try fewer filters or a wider price range.' : 'No properties have been published yet.' }}</p>
+        </div>
+      } @else {
+        <ul class="cards" [class.stale]="loading()">
+          @for (l of items(); track l.id) { <li><app-property-card [listing]="l" /></li> }
+        </ul>
+        @if (totalPages() > 1) {
+          <nav class="pager" aria-label="Pagination">
+            @if (page() > 1) { <a class="btn btn-secondary btn-sm" routerLink="/search" [queryParams]="{ page: page() - 1 }" queryParamsHandling="merge">Previous</a> }
+            <span>Page {{ page() }} of {{ totalPages() }}</span>
+            @if (page() < totalPages()) { <a class="btn btn-secondary btn-sm" routerLink="/search" [queryParams]="{ page: page() + 1 }" queryParamsHandling="merge">Next</a> }
+          </nav>
+        }
+      }
+      }
+      <app-ad-banner class="ad" placement="Search" />
+    </section>
+  </form>
+</div>

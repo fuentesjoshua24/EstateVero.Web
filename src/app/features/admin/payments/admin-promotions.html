@@ -1,0 +1,98 @@
+<header class="page-header">
+  <p class="eyebrow">Administration</p>
+  <h1>Promotions and prices</h1>
+  <p>What sellers can buy for a published listing. Changes apply to new purchases only.</p>
+</header>
+
+<article class="panel" aria-labelledby="packages-title">
+  <div class="panel-header">
+    <div>
+      <h2 id="packages-title">Promotions</h2>
+      <p>Orders include unpaid ones. A promotion with orders cannot be deleted; deactivate it to stop selling it.</p>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="edit(null)">Add promotion</button>
+  </div>
+  @if (error()) { <p class="alert table-alert" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="alert alert-success table-alert" role="status">{{ message() }}</p> }
+
+  @if (editing(); as id) {
+    <form class="editor" [formGroup]="form" (submit)="$event.preventDefault(); save()" novalidate>
+      <h3>{{ id === 'new' ? 'New promotion' : 'Edit promotion' }}</h3>
+      <div class="editor-row">
+        <div class="form-field">
+          <label for="package-name">Name</label>
+          <input id="package-name" type="text" formControlName="name" maxlength="60" />
+          @if (form.controls.name.touched && form.controls.name.invalid) { <p class="field-error">Enter 2 to 60 characters.</p> }
+        </div>
+        <div class="form-field">
+          <label for="package-placement">Placement</label>
+          <select id="package-placement" formControlName="placement">
+            @for (p of placementOptions; track p) { <option [value]="p">{{ placements[p] }}</option> }
+          </select>
+        </div>
+      </div>
+      <div class="editor-row">
+        <div class="form-field">
+          <label for="package-price">Price (₱)</label>
+          <input id="package-price" type="number" formControlName="price" min="1" max="1000000" step="0.01" inputmode="decimal" />
+          @if (form.controls.price.touched && form.controls.price.invalid) { <p class="field-error">Enter ₱1 to ₱1,000,000 with at most 2 decimals.</p> }
+        </div>
+        <div class="form-field">
+          <label for="package-days">Days</label>
+          <input id="package-days" type="number" formControlName="durationDays" min="1" max="365" inputmode="numeric" />
+          @if (form.controls.durationDays.touched && form.controls.durationDays.invalid) { <p class="field-error">Enter 1 to 365 whole days.</p> }
+        </div>
+        <div class="form-field narrow">
+          <label for="package-order">Order</label>
+          <input id="package-order" type="number" formControlName="sortOrder" min="0" max="10000" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="package-description">Description (optional)</label>
+        <textarea id="package-description" formControlName="description" maxlength="300" rows="2"></textarea>
+      </div>
+      <label class="checkbox-field"><input id="package-active" type="checkbox" formControlName="isActive" /> Active (sellers can buy it)</label>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Save promotion</button>
+        <button class="btn btn-secondary" type="button" (click)="editing.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="empty" role="status">Loading…</p>
+  } @else if (!packages().length) {
+    @if (!error()) { <p class="empty">No promotions yet.</p> }
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Price</th><th scope="col">Length</th><th scope="col">Placement</th><th scope="col">Orders</th>
+            <th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          @for (p of packages(); track p.id) {
+            <tr>
+              <td data-label="Name"><span class="name"><strong>{{ p.name }}</strong><small>order {{ p.sortOrder }}</small></span></td>
+              <td data-label="Price">{{ peso(p.price) }}</td>
+              <td data-label="Length">{{ days(p.durationDays) }}</td>
+              <td data-label="Placement">{{ placements[p.placement] }}</td>
+              <td data-label="Orders">{{ p.purchaseCount }}</td>
+              <td data-label="Status">
+                @if (p.isActive) { <span class="badge badge-success">Active</span> } @else { <span class="badge">Inactive</span> }
+              </td>
+              <td class="actions-cell">
+                <button class="link-button" type="button" (click)="edit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
+                @if (p.purchaseCount === 0) {
+                  <button class="link-button danger" type="button" (click)="remove(p)" [attr.aria-label]="'Delete ' + p.name">Delete</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</article>
+
+<app-price-history />

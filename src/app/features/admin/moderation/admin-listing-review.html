@@ -1,0 +1,206 @@
+<p class="back"><a routerLink="/admin/listings">← Listings</a></p>
+
+@if (loading()) {
+  <p role="status">Loading…</p>
+} @else if (review(); as r) {
+  <header class="page-header">
+    <p class="eyebrow">Listing review</p>
+    <h1>{{ r.listing.title }}</h1>
+    <p>
+      <span [class]="statusBadges[r.listing.status]">{{ statusLabels[r.listing.status] }}</span>
+      @if (r.listing.submittedAt) { · Submitted {{ r.listing.submittedAt | date: 'MMM d, y, h:mm a' : '+0800' }} }
+      @if (r.approvedAt) { · Approved {{ r.approvedAt | date: 'MMM d, y, h:mm a' : '+0800' }} }
+    </p>
+  </header>
+
+  @if (r.openReports) {
+    <p class="alert alert-warning">
+      {{ r.openReports }} open {{ r.openReports === 1 ? 'report' : 'reports' }} about this listing.{{ ' ' }}
+      <a routerLink="/admin/reports" [queryParams]="{ listingId: r.listing.id }">Read</a>
+    </p>
+  }
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
+
+  <div class="review">
+    <div>
+      <article class="panel">
+        <div class="panel-header"><h2>Photos and floor plans</h2></div>
+        <div class="panel-body">
+          @if (r.listing.images.length) {
+            <ul class="gallery">
+              @for (img of r.listing.images; track img.id) {
+                <li>
+                  <a [href]="media(img.url)" target="_blank" rel="noopener">
+                    <img [src]="media(img.url)" [alt]="img.kind === 'FloorPlan' ? 'Floor plan' : 'Property photo'" loading="lazy" />
+                    <span class="tags">
+                      @if (img.isCover) { <span class="badge badge-primary">Cover</span> }
+                      @if (img.kind === 'FloorPlan') { <span class="badge">Floor plan</span> }
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="hint">No images.</p>
+          }
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header"><h2>Details</h2></div>
+        <div class="panel-body">
+          <dl class="facts">
+            <div><dt>Category</dt><dd>{{ r.listing.categoryName }}</dd></div>
+            <div><dt>Type</dt><dd>{{ typeLabels[r.listing.listingType] }}</dd></div>
+            <div>
+              <dt>{{ r.listing.listingType === 'ForRent' ? 'Monthly rent' : 'Price' }}</dt>
+              <dd>{{ peso(r.listing.price) }}@if (r.listing.priceNegotiable) { (negotiable) }</dd>
+            </div>
+            @if (r.listing.listingType === 'ForRent') {
+              <div><dt>Deposit / advance</dt><dd>{{ r.listing.securityDepositMonths ?? '—' }} / {{ r.listing.advancePaymentMonths ?? '—' }} months</dd></div>
+              <div><dt>Minimum lease</dt><dd>{{ r.listing.minimumLeaseMonths ?? '—' }} months</dd></div>
+            }
+            @if (r.listing.associationDuesMonthly !== null) { <div><dt>Association dues</dt><dd>{{ peso(r.listing.associationDuesMonthly) }}/mo</dd></div> }
+            <div>
+              <dt>Address</dt>
+              <dd>
+                {{ r.listing.streetAddress || '—' }}, {{ r.listing.barangay || '—' }}, {{ r.listing.city || '—' }}, {{ r.listing.province || '—' }}
+                @if (r.listing.subdivisionName) { ({{ r.listing.subdivisionName }}) }
+                @if (r.listing.hideExactAddress) { <br /><small>Exact address hidden from the public</small> }
+              </dd>
+            </div>
+            <div>
+              <dt>Map pin</dt>
+              <dd>
+                @if (r.listing.latitude !== null && r.listing.longitude !== null) {
+                  <a [href]="mapLink(r.listing.latitude, r.listing.longitude)" target="_blank" rel="noopener noreferrer">
+                    {{ r.listing.latitude }}, {{ r.listing.longitude }}</a>
+                } @else { — }
+              </dd>
+            </div>
+            <div><dt>Bedrooms / bathrooms</dt><dd>{{ r.listing.bedrooms ?? '—' }} / {{ r.listing.bathrooms ?? '—' }}</dd></div>
+            <div><dt>Floor / lot area</dt><dd>{{ r.listing.floorAreaSqm ?? '—' }} / {{ r.listing.lotAreaSqm ?? '—' }} sqm</dd></div>
+            @if (r.listing.parkingSpaces !== null) { <div><dt>Parking</dt><dd>{{ r.listing.parkingSpaces }}</dd></div> }
+            @if (r.listing.floorLevel) { <div><dt>Floor level</dt><dd>{{ r.listing.floorLevel }}</dd></div> }
+            @if (r.listing.furnishing) { <div><dt>Furnishing</dt><dd>{{ furnishingLabels[r.listing.furnishing] }}</dd></div> }
+            @if (r.listing.yearBuilt) { <div><dt>Year built</dt><dd>{{ r.listing.yearBuilt }}</dd></div> }
+            @if (r.listing.availableFrom) { <div><dt>Available from</dt><dd>{{ r.listing.availableFrom }}</dd></div> }
+            @if (r.listing.titleStatus) { <div><dt>Title status (declared)</dt><dd>{{ titleStatusLabels[r.listing.titleStatus] }}</dd></div> }
+            @if (r.listing.videoUrl) {
+              <div><dt>Video</dt><dd><a [href]="r.listing.videoUrl" target="_blank" rel="noopener noreferrer">{{ r.listing.videoUrl }}</a></dd></div>
+            }
+            <div><dt>Amenities</dt><dd>{{ r.amenityNames.length ? r.amenityNames.join(', ') : '—' }}</dd></div>
+          </dl>
+          <h3>Description</h3>
+          <p class="description">{{ r.listing.description || '—' }}</p>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header"><h2>Status history</h2></div>
+        <div class="panel-body">
+          <ul class="history">
+            @for (h of r.listing.history; track h.createdAt + h.toStatus) {
+              <li>
+                <span><span [class]="statusBadges[h.toStatus]">{{ statusLabels[h.toStatus] }}</span>
+                  <small> {{ h.createdAt | date: 'MMM d, y, h:mm a' : '+0800' }}</small></span>
+                @if (h.reason) { <small>{{ h.reason }}</small> }
+              </li>
+            }
+          </ul>
+        </div>
+      </article>
+    </div>
+
+    <div>
+      <article class="panel" aria-labelledby="decision-title">
+        <div class="panel-header"><h2 id="decision-title">Decision</h2></div>
+        <div class="panel-body">
+          @if (r.canApprove || r.approveProblem) {
+            <section class="decision">
+              @if (r.approveProblem) {
+                <p class="alert" role="alert">{{ r.approveProblem }}</p>
+              } @else {
+                <p>Approving publishes the listing and notifies the seller.</p>
+              }
+              <div class="actions">
+                <button class="btn btn-primary" type="button" [disabled]="!r.canApprove || busy()" (click)="approve()">Approve and publish</button>
+                @if (r.canReject) {
+                  <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="openReason('reject')">Reject…</button>
+                }
+              </div>
+            </section>
+          }
+          @if (r.canRemove) {
+            <section class="decision">
+              <p>Remove an inappropriate listing: it is archived and the seller sees your reason.</p>
+              <div class="actions">
+                <button class="btn btn-danger" type="button" [disabled]="busy()" (click)="openReason('remove')">Remove listing…</button>
+              </div>
+            </section>
+          }
+          @if (!r.canApprove && !r.approveProblem && !r.canRemove) {
+            <p class="hint">No decision is available for a listing in this status.</p>
+          }
+
+          @if (reasonFor(); as kind) {
+            <form class="decision" (submit)="$event.preventDefault(); submitReason()" novalidate>
+              <div class="form-field">
+                <label for="reason">{{ kind === 'reject' ? 'Reason for rejecting (shown to the seller)' : 'Reason for removing (shown to the seller)' }}</label>
+                <textarea id="reason" rows="4" [formControl]="reason" [attr.maxlength]="reasonMax"
+                          placeholder="e.g. The photos show a different property. Upload photos of this house."></textarea>
+                @if (reason.touched && reason.invalid) { <p class="field-error">Write a reason of 10 to 500 characters.</p> }
+              </div>
+              <div class="actions">
+                <button class="btn" [class.btn-primary]="kind === 'reject'" [class.btn-danger]="kind === 'remove'" type="submit" [disabled]="busy()">
+                  {{ kind === 'reject' ? 'Reject listing' : 'Remove listing' }}
+                </button>
+                <button class="btn btn-secondary" type="button" (click)="reasonFor.set(null)">Cancel</button>
+              </div>
+            </form>
+          }
+        </div>
+      </article>
+
+      <article class="panel" aria-labelledby="seller-title">
+        <div class="panel-header"><h2 id="seller-title">Seller</h2></div>
+        <div class="panel-body">
+          <dl class="facts">
+            <div><dt>Display name</dt><dd>{{ r.seller.displayName || r.seller.accountName }}</dd></div>
+            <div><dt>Legal name (private)</dt><dd>{{ r.seller.legalName || '—' }}</dd></div>
+            <div><dt>Email</dt><dd>{{ r.seller.email }}</dd></div>
+            <div><dt>Mobile</dt><dd>{{ r.seller.mobileNumber || '—' }}</dd></div>
+            <div><dt>Profile type</dt><dd>{{ r.seller.profileType ? profileLabels[r.seller.profileType] : '—' }}</dd></div>
+            <div><dt>Based in</dt><dd>{{ r.seller.city ? r.seller.city + ', ' + r.seller.province : '—' }}</dd></div>
+            <div>
+              <dt>Account</dt>
+              <dd>
+                {{ r.seller.accountStatus }}
+                @if (!r.seller.canSignIn) { <span class="badge badge-danger">Cannot sign in</span> }
+              </dd>
+            </div>
+            <div><dt>Published listings</dt><dd>{{ r.seller.approvedListings }}</dd></div>
+          </dl>
+          @if (r.seller.license; as license) {
+            <h3>PRC license</h3>
+            <p>
+              {{ roleLabels[license.role] }} · {{ license.licenseNumber }} · expires {{ license.expiresOn }}
+              <span [class]="licenseBadges[license.status]">{{ licenseLabels[license.status] }}</span>
+              @if (license.expired) { <span class="badge badge-danger">Expired</span> }
+            </p>
+            <p><a [routerLink]="['/admin/agent-licenses', license.id]">Review the license and PRC ID</a></p>
+          }
+          @if (r.seller.missing.length) {
+            <div class="alert missing" role="alert">
+              The seller can no longer post:
+              <ul>@for (m of r.seller.missing; track m.code) { <li>{{ m.message }}</li> }</ul>
+            </div>
+          }
+        </div>
+      </article>
+    </div>
+  </div>
+} @else {
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+}

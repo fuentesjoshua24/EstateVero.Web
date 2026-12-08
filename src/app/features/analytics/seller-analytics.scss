@@ -1,0 +1,18 @@
+:host { display: block; }
+.account-page { max-width: 860px; margin: 0 auto; padding: clamp(24px, 5vw, 48px) clamp(16px, 4vw, 40px) 0; }
+.page-header { margin-bottom: 20px; }
+.periods { margin-bottom: 20px; }
+.parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.parts.stale { opacity: 0.6; }
+.hint { margin: 0; }
+h3 { margin: 0 0 12px; color: var(--color-heading); font-size: 14px; font-weight: 600; }
+.upgrade { display: grid; justify-items: start; gap: 12px; }
+.upgrade h2, .upgrade p { margin: 0; }
+.listings { display: grid; margin: 0; padding: 0; list-style: none; }
+.listings li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 0; border-top: 1px solid var(--color-border); font-size: 14px; }
+.listings li:first-child { border-top: 0; padding-top: 0; }
+.title { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.title small { color: var(--color-muted); }
+.listings dl { display: flex; gap: 20px; margin: 0; }
+.listings dt { color: var(--color-muted); font-size: 12px; }
+.listings dd { margin: 0; color: var(--color-heading); font-weight: 600; font-variant-numeric: tabular-nums; }

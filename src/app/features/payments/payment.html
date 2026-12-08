@@ -1,0 +1,77 @@
+<div class="account-page">
+  <p class="back"><a routerLink="/account/payments">Back to payments</a></p>
+  <header class="page-header">
+    <p class="eyebrow">My account</p>
+    <h1>Payment</h1>
+  </header>
+  <app-account-nav />
+
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (loading()) {
+    <p class="hint" role="status">Loading…</p>
+  } @else if (payment(); as p) {
+    <div role="status">
+      @if (checking()) {
+        <p class="alert alert-info">Checking your payment…</p>
+      } @else {
+        @switch (p.status) {
+          @case ('Paid') { <p class="alert alert-success">Payment received. {{ p.plan ? 'Your plan is confirmed.' : p.badge ? 'Your badge is confirmed.' : 'The promotion started as soon as it was confirmed.' }}</p> }
+          @case ('Pending') {
+            <p class="alert alert-warning">
+              No payment has been confirmed yet. If you just paid, it can take a few minutes: we keep checking and will notify you. Please do not pay twice.
+            </p>
+          }
+          @case ('Expired') { <p class="alert alert-info">This payment was not completed in time, so it was closed. You were not charged.</p> }
+          @case ('Failed') { <p class="alert alert-info">The payment page could not be opened. You were not charged.</p> }
+        }
+      }
+    </div>
+
+    <article class="panel">
+      <div class="panel-header">
+        <div><h2>{{ p.description }}</h2><p>Reference {{ p.reference }}</p></div>
+        <span [class]="badges[p.status]">{{ labels[p.status] }}</span>
+      </div>
+      <div class="panel-body">
+        <dl class="facts">
+          <div><dt>Amount</dt><dd>{{ peso(p.amount) }}</dd></div>
+          @if (p.paidAt) {
+            <div><dt>Paid on</dt><dd>{{ p.paidAt | date: 'MMM d, y, h:mm a' : '+0800' }}</dd></div>
+            <div><dt>Paid with</dt><dd>{{ method(p.method) }}</dd></div>
+          } @else {
+            <div><dt>Started on</dt><dd>{{ p.createdAt | date: 'MMM d, y, h:mm a' : '+0800' }}</dd></div>
+          }
+          @if (p.listingId) { <div><dt>Listing</dt><dd><a [routerLink]="['/account/listings', p.listingId]">{{ p.listingTitle }}</a></dd></div> }
+          @if (p.plan; as plan) {
+            <div><dt>Active listings</dt><dd>Up to {{ plan.listingLimit }}</dd></div>
+            @if (plan.startsAt) {
+              <div><dt>Starts</dt><dd>{{ plan.startsAt | date: 'MMM d, y' : '+0800' }}</dd></div>
+              <div><dt>Ends</dt><dd>{{ plan.endsAt | date: 'MMM d, y' : '+0800' }}</dd></div>
+            }
+          }
+          @if (p.badge; as badge) {
+            @if (badge.startsAt) {
+              <div><dt>Starts</dt><dd>{{ badge.startsAt | date: 'MMM d, y' : '+0800' }}</dd></div>
+              <div><dt>Ends</dt><dd>{{ badge.endsAt | date: 'MMM d, y' : '+0800' }}</dd></div>
+            }
+          }
+          @if (p.placement) { <div><dt>Placement</dt><dd>{{ placements[p.placement] }}</dd></div> }
+          @if (p.durationDays) { <div><dt>Length</dt><dd>{{ days(p.durationDays) }}</dd></div> }
+        </dl>
+        <div class="actions">
+          @if (p.status === 'Pending') {
+            @if (p.checkoutUrl) { <a class="btn btn-primary" [href]="p.checkoutUrl">Continue payment</a> }
+            <button class="btn btn-secondary" type="button" [disabled]="checking()" (click)="check()">Check again</button>
+          } @else if (p.plan) {
+            <a class="btn btn-primary" routerLink="/account/subscription">{{ p.status === 'Paid' ? 'Go to my plan' : 'Try again' }}</a>
+          } @else if (p.badge) {
+            <a class="btn btn-primary" routerLink="/account/badge">{{ p.status === 'Paid' ? 'Go to my badge' : 'Try again' }}</a>
+          } @else if (p.status !== 'Paid' && p.listingId) {
+            <a class="btn btn-primary" [routerLink]="['/account/listings', p.listingId, 'promote']">Try again</a>
+          }
+        </div>
+        @if (p.status === 'Paid') { <p class="hint">This page confirms your payment. It is not an official invoice.</p> }
+      </div>
+    </article>
+  }
+</div>

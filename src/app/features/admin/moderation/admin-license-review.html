@@ -1,0 +1,138 @@
+<p class="back"><a routerLink="/admin/agent-licenses">← Agent verifications</a></p>
+
+@if (loading()) {
+  <p role="status">Loading…</p>
+} @else if (license(); as l) {
+  <header class="page-header">
+    <p class="eyebrow">Agent verification</p>
+    <h1>{{ l.legalName }}</h1>
+    <p>
+      <span [class]="licenseBadges[l.status]">{{ licenseLabels[l.status] }}</span>
+      @if (l.expired) { <span class="badge badge-danger">Expired</span> }
+      @if (l.reviewedAt) { · Last reviewed {{ l.reviewedAt | date: 'MMM d, y, h:mm a' : '+0800' }} }
+    </p>
+  </header>
+
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
+
+  <div class="review">
+    <div>
+      <article class="panel">
+        <div class="panel-header"><h2>PRC license</h2></div>
+        <div class="panel-body">
+          <dl class="facts">
+            <div><dt>Role</dt><dd>{{ roleLabels[l.role] }}</dd></div>
+            <div><dt>License / accreditation no.</dt><dd>{{ l.licenseNumber }}</dd></div>
+            <div><dt>Expires</dt><dd>{{ l.expiresOn }}</dd></div>
+            @if (l.role === 'AccreditedSalesperson') {
+              <div><dt>Supervising broker</dt><dd>{{ l.supervisingBrokerName || '—' }}</dd></div>
+              <div><dt>Broker license no.</dt><dd>{{ l.supervisingBrokerLicenseNumber || '—' }}</dd></div>
+            }
+            <div><dt>Agency</dt><dd>{{ l.agencyName || '—' }}</dd></div>
+          </dl>
+          @if (l.status === 'Rejected' && l.rejectionReason) { <p class="alert">Rejected: {{ l.rejectionReason }}</p> }
+        </div>
+      </article>
+
+      <article class="panel" aria-labelledby="prc-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="prc-title">PRC ID photo (front)</h2>
+            <p class="hint">Private document. Visible to administrators only.</p>
+          </div>
+        </div>
+        <div class="panel-body prc-photo">
+          @if (!l.prcIdUploadedAt) {
+            <p class="hint">The agent has not uploaded a PRC ID photo yet.</p>
+          } @else if (photo(); as src) {
+            <img [src]="src" alt="PRC ID photo uploaded by the agent" />
+            <p class="hint">Uploaded {{ l.prcIdUploadedAt | date: 'MMM d, y, h:mm a' : '+0800' }}</p>
+          } @else if (photoError()) {
+            <p class="alert" role="alert">{{ photoError() }}</p>
+          } @else {
+            <p class="hint" role="status">Loading photo…</p>
+          }
+        </div>
+      </article>
+
+      @if (l.agencyName) { <app-agency-review [license]="l" (updated)="license.set($event)" /> }
+
+      <article class="panel">
+        <div class="panel-header"><h2>Submitted listings</h2></div>
+        <div class="panel-body">
+          @if (l.listings.length) {
+            <ul class="history">
+              @for (item of l.listings; track item.id) {
+                <li>
+                  <span><a [routerLink]="['/admin/listings', item.id]">{{ item.title }}</a>
+                    <span [class]="statusBadges[item.status]">{{ statusLabels[item.status] }}</span></span>
+                  @if (item.submittedAt) { <small>Submitted {{ item.submittedAt | date: 'MMM d, y' : '+0800' }}</small> }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="hint">No submitted listings yet.</p>
+          }
+        </div>
+      </article>
+    </div>
+
+    <div>
+      <article class="panel" aria-labelledby="license-decision">
+        <div class="panel-header"><h2 id="license-decision">Decision</h2></div>
+        <div class="panel-body">
+          <section class="decision">
+            @if (l.verifyProblem) {
+              <p class="alert" role="alert">{{ l.verifyProblem }}</p>
+            } @else if (l.canVerify) {
+              <p>Verify only after checking the number, name and expiry against PRC records.</p>
+            }
+            <div class="actions">
+              @if (l.status !== 'Verified') {
+                <button class="btn btn-primary" type="button" [disabled]="!l.canVerify || busy()" (click)="verify()">Verify license</button>
+              }
+              @if (l.canReject) {
+                <button class="btn" [class.btn-secondary]="l.status !== 'Verified'" [class.btn-danger]="l.status === 'Verified'"
+                        type="button" [disabled]="busy()" (click)="openReject()">
+                  {{ l.status === 'Verified' ? 'Revoke verification…' : 'Reject…' }}
+                </button>
+              }
+            </div>
+          </section>
+          @if (rejecting()) {
+            <form class="decision" (submit)="$event.preventDefault(); reject()" novalidate>
+              <div class="form-field">
+                <label for="license-reason">Reason (shown to the agent)</label>
+                <textarea id="license-reason" rows="4" [formControl]="reason" [attr.maxlength]="reasonMax"
+                          placeholder="e.g. The license number does not match PRC records."></textarea>
+                @if (reason.touched && reason.invalid) { <p class="field-error">Write a reason of 10 to 500 characters.</p> }
+              </div>
+              <div class="actions">
+                <button class="btn btn-danger" type="submit" [disabled]="busy()">
+                  {{ l.status === 'Verified' ? 'Revoke verification' : 'Reject license' }}
+                </button>
+                <button class="btn btn-secondary" type="button" (click)="rejecting.set(false)">Cancel</button>
+              </div>
+            </form>
+          }
+          <p class="hint">A rejected agent cannot post until they correct the license or upload a new PRC ID.</p>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header"><h2>Agent</h2></div>
+        <div class="panel-body">
+          <dl class="facts">
+            <div><dt>Display name</dt><dd>{{ l.displayName }}</dd></div>
+            <div><dt>Email</dt><dd>{{ l.email }}</dd></div>
+            <div><dt>Mobile</dt><dd>{{ l.mobileNumber }}</dd></div>
+            <div><dt>Based in</dt><dd>{{ l.city }}, {{ l.province }}</dd></div>
+          </dl>
+        </div>
+      </article>
+    </div>
+  </div>
+} @else {
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+}

@@ -1,0 +1,368 @@
+<div class="account-page editor-page">
+  <p class="back"><a routerLink="/account/listings">← My listings</a></p>
+  <header class="page-header heading-row">
+    <div>
+      <p class="eyebrow">{{ isNew() ? 'Post a property' : 'Edit listing' }}</p>
+      <h1>{{ listing()?.title || 'New listing' }}</h1>
+      @if (listing(); as l) {
+        <p>
+          <span [class]="statusBadges[l.status]">{{ statusLabels[l.status] }}</span>
+          · Last saved {{ l.updatedAt | date: 'MMM d, y, h:mm a' : '+0800' }}
+        </p>
+      } @else {
+        <p>Start with the basics and save a draft. You can add photos and the remaining details before submitting.</p>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="hint" role="status">Loading…</p>
+  } @else {
+    @if (missing(); as items) {
+      <div class="alert alert-warning missing" role="alert">
+        <strong>Complete your seller profile first:</strong>
+        <ul>
+          @for (item of items; track item.code) { <li>{{ item.message }}</li> }
+        </ul>
+        <a routerLink="/sell">Go to your seller profile</a>
+      </div>
+    }
+    @if (error()) { <p class="alert" role="alert">{{ error() }}@if (limitReached()) {{{ ' ' }}<a routerLink="/account/subscription">See the plans</a>}</p> }
+    @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
+
+    @if (listing(); as l) {
+      @if (l.status === 'Rejected' && l.rejectionReason) {
+        <p class="alert" role="alert"><strong>Rejected:</strong> {{ l.rejectionReason }} Make the changes and submit again.</p>
+      }
+      @if (!l.canEdit) {
+        <div class="alert alert-info status-actions">
+          <span>
+            @switch (l.status) {
+              @case ('Pending') { This listing is waiting for review and is locked. Withdraw it to make changes. }
+              @case ('Approved') { This listing is published. Withdraw it to make changes; it will need to be approved again. }
+              @case ('Paused') { This listing is approved but not published, because your plan ended and you have more listings than you can have now. Resume it when you have a free place. }
+              @case ('Archived') { This listing is archived. Restore it to edit or submit it again. }
+            }
+          </span>
+          <span class="actions">
+            @if (l.status === 'Approved') { <a class="btn btn-secondary btn-sm" [routerLink]="['/properties', l.id]">View public page</a>
+              <a class="btn btn-secondary btn-sm" [routerLink]="['/account/listings', l.id, 'promote']">Promote</a> }
+            @if (l.canResume) { <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="transition('resume')">Resume</button> }
+            @if (l.canWithdraw) { <button class="btn btn-secondary btn-sm" type="button" [disabled]="busy()" (click)="transition('withdraw')">Withdraw to edit</button> }
+            @if (l.canRestore) { <button class="btn btn-secondary btn-sm" type="button" [disabled]="busy()" (click)="transition('restore')">Restore</button> }
+          </span>
+        </div>
+      }
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <article class="panel">
+        <div class="panel-header"><div><h2>Basic information</h2></div></div>
+        <div class="panel-body form-stack wide-form">
+          <div class="form-field">
+            <label for="title">Title</label>
+            <input id="title" type="text" formControlName="title" maxlength="100" placeholder="e.g. 3-bedroom house with garden in Antipolo" />
+            @if (invalid('title')) { <p class="field-error">Enter a title of 5 to 100 characters.</p> }
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="category">Category</label>
+              <select id="category" formControlName="categoryId">
+                <option value="" disabled>Choose a category</option>
+                @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+                @if (listing(); as l) {
+                  @if (!category() && l.categoryId) { <option [value]="l.categoryId">{{ l.categoryName }} (no longer offered)</option> }
+                }
+              </select>
+              @if (invalid('categoryId')) { <p class="field-error">Choose a category.</p> }
+            </div>
+            <fieldset class="choice-group inline">
+              <legend>Listing type</legend>
+              <label class="checkbox-field"><input type="radio" formControlName="listingType" value="ForSale" /><span>For sale</span></label>
+              <label class="checkbox-field"><input type="radio" formControlName="listingType" value="ForRent" /><span>For rent</span></label>
+            </fieldset>
+          </div>
+          <div class="form-field">
+            <label for="description">Description</label>
+            <textarea id="description" formControlName="description" maxlength="5000" rows="7" aria-describedby="description-hint"></textarea>
+            <small id="description-hint" class="hint">Describe the property, the neighbourhood and what is included.</small>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header"><div><h2>Price</h2><p>In Philippine pesos (₱).</p></div></div>
+        <div class="panel-body form-stack wide-form">
+          <div class="form-row">
+            <div class="form-field">
+              <label for="price">{{ isRent() ? 'Monthly rent (₱)' : 'Selling price (₱)' }}</label>
+              <input id="price" type="number" formControlName="price" min="1" step="1" inputmode="decimal" />
+              @if (invalid('price')) { <p class="field-error">Enter an amount above zero.</p> }
+            </div>
+            <div class="form-field">
+              <label for="dues">Association dues / month (₱) <span class="optional">(optional)</span></label>
+              <input id="dues" type="number" formControlName="associationDuesMonthly" min="0" step="1" inputmode="decimal" />
+            </div>
+          </div>
+          <label class="checkbox-field"><input type="checkbox" formControlName="priceNegotiable" /><span>Price is negotiable</span></label>
+          @if (isRent()) {
+            <div class="form-row three">
+              <div class="form-field">
+                <label for="deposit">Security deposit (months)</label>
+                <input id="deposit" type="number" formControlName="securityDepositMonths" min="0" max="24" step="1" />
+                @if (invalid('securityDepositMonths')) { <p class="field-error">0 to 24 months.</p> }
+              </div>
+              <div class="form-field">
+                <label for="advance">Advance payment (months)</label>
+                <input id="advance" type="number" formControlName="advancePaymentMonths" min="0" max="24" step="1" />
+                @if (invalid('advancePaymentMonths')) { <p class="field-error">0 to 24 months.</p> }
+              </div>
+              <div class="form-field">
+                <label for="lease">Minimum lease (months)</label>
+                <input id="lease" type="number" formControlName="minimumLeaseMonths" min="1" max="120" step="1" />
+                @if (invalid('minimumLeaseMonths')) { <p class="field-error">1 to 120 months.</p> }
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header"><div><h2>Location</h2></div></div>
+        <div class="panel-body form-stack wide-form">
+          <div class="form-field">
+            <label for="street">Street / building / unit address</label>
+            <input id="street" type="text" formControlName="streetAddress" maxlength="200" autocomplete="street-address" />
+          </div>
+          <div class="form-row three">
+            <div class="form-field">
+              <label for="barangay">Barangay</label>
+              <input id="barangay" type="text" formControlName="barangay" maxlength="100" />
+            </div>
+            <div class="form-field">
+              <label for="city">City / Municipality</label>
+              <input id="city" type="text" formControlName="city" maxlength="100" />
+            </div>
+            <div class="form-field">
+              <label for="province">Province</label>
+              <input id="province" type="text" formControlName="province" maxlength="100" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="subdivision">Subdivision / building name <span class="optional">(optional)</span></label>
+            <input id="subdivision" type="text" formControlName="subdivisionName" maxlength="150" />
+          </div>
+          @if (canEdit()) { <p class="hint">Click the map to place the pin. The map zooms in with each click; click again or drag the pin to the exact spot. Or type the coordinates.</p> }
+          <app-location-map [point]="pin()" [pickable]="canEdit()" label="Map to place the property" (picked)="placePin($event)" />
+          <div class="form-row">
+            <div class="form-field">
+              <label for="lat">Latitude</label>
+              <input id="lat" type="number" formControlName="latitude" step="0.000001" inputmode="decimal" placeholder="14.599512" />
+              @if (invalid('latitude')) { <p class="field-error">The pin must be in the Philippines (4 to 21.5).</p> }
+            </div>
+            <div class="form-field">
+              <label for="lng">Longitude</label>
+              <input id="lng" type="number" formControlName="longitude" step="0.000001" inputmode="decimal" placeholder="120.984222" />
+              @if (invalid('longitude')) { <p class="field-error">The pin must be in the Philippines (116 to 127).</p> }
+            </div>
+          </div>
+          <label class="checkbox-field">
+            <input type="checkbox" formControlName="hideExactAddress" />
+            <span>Hide the exact address on the public listing (show only the barangay, city and an approximate area)</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Specifications</h2>
+            @if (category(); as c) { <p>Fields marked * are required for {{ c.name }}.</p> }
+          </div>
+        </div>
+        <div class="panel-body form-stack wide-form">
+          <div class="form-row three">
+            <div class="form-field">
+              <label for="bedrooms">Bedrooms @if (category()?.requiresBedrooms) { * }</label>
+              <input id="bedrooms" type="number" formControlName="bedrooms" min="0" max="100" step="1" />
+            </div>
+            <div class="form-field">
+              <label for="bathrooms">Bathrooms @if (category()?.requiresBathrooms) { * }</label>
+              <input id="bathrooms" type="number" formControlName="bathrooms" min="0" max="100" step="1" />
+            </div>
+            <div class="form-field">
+              <label for="parking">Parking spaces</label>
+              <input id="parking" type="number" formControlName="parkingSpaces" min="0" max="1000" step="1" />
+            </div>
+          </div>
+          <div class="form-row three">
+            <div class="form-field">
+              <label for="floor-area">Floor area (sqm) @if (category()?.requiresFloorArea) { * }</label>
+              <input id="floor-area" type="number" formControlName="floorAreaSqm" min="1" step="0.01" inputmode="decimal" />
+            </div>
+            <div class="form-field">
+              <label for="lot-area">Lot area (sqm) @if (category()?.requiresLotArea) { * }</label>
+              <input id="lot-area" type="number" formControlName="lotAreaSqm" min="1" step="0.01" inputmode="decimal" />
+            </div>
+            <div class="form-field">
+              <label for="floor-level">Floor level</label>
+              <input id="floor-level" type="text" formControlName="floorLevel" maxlength="20" placeholder="e.g. 12th" />
+            </div>
+          </div>
+          <div class="form-row three">
+            <div class="form-field">
+              <label for="furnishing">Furnishing</label>
+              <select id="furnishing" formControlName="furnishing">
+                <option value="">Not specified</option>
+                @for (f of furnishings; track f) { <option [value]="f">{{ furnishingLabels[f] }}</option> }
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="year-built">Year built</label>
+              <input id="year-built" type="number" formControlName="yearBuilt" min="1800" max="2100" step="1" />
+              @if (invalid('yearBuilt')) { <p class="field-error">Enter a year from 1800.</p> }
+            </div>
+            <div class="form-field">
+              <label for="available">Available from</label>
+              <input id="available" type="date" formControlName="availableFrom" />
+            </div>
+          </div>
+          @if (!isRent()) {
+            <div class="form-field">
+              <label for="title-status">Title / document status <span class="optional">(optional, not verified by EstateVero)</span></label>
+              <select id="title-status" formControlName="titleStatus">
+                <option value="">Not specified</option>
+                @for (t of titleStatuses; track t) { <option [value]="t">{{ titleStatusLabels[t] }}</option> }
+              </select>
+            </div>
+          }
+          <div class="form-field">
+            <label for="video">Video or virtual tour link <span class="optional">(optional)</span></label>
+            <input id="video" type="url" formControlName="videoUrl" maxlength="300" placeholder="https://www.youtube.com/watch?v=…" />
+            @if (invalid('videoUrl')) { <p class="field-error">Enter a full link starting with https://</p> }
+          </div>
+          <fieldset class="amenities">
+            <legend>Amenities</legend>
+            <div class="amenity-grid">
+              @for (a of amenities(); track a.id) {
+                <label class="checkbox-field">
+                  <input type="checkbox" [checked]="selectedAmenities().has(a.id)" [disabled]="!canEdit()"
+                    (change)="toggleAmenity(a.id, $any($event.target).checked)" />
+                  <span>{{ a.name }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        </div>
+      </article>
+
+      @if (canEdit()) {
+        <div class="save-bar">
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : isNew() ? 'Save draft and add photos' : 'Save draft' }}
+          </button>
+        </div>
+      }
+    </form>
+
+    @if (listing(); as l) {
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Photos</h2>
+            <p>At least one photo, up to {{ l.maxImages }} images in total. JPEG, PNG or WebP, up to {{ l.maxImageMegabytes }} MB each. The cover photo appears first.</p>
+          </div>
+          <span class="hint">{{ l.images.length }} / {{ l.maxImages }}</span>
+        </div>
+        <div class="panel-body">
+          @if (imageError()) { <p class="alert" role="alert">{{ imageError() }}</p> }
+          @if (l.images.length) {
+            <ul class="image-grid">
+              @for (img of l.images; track img.id; let first = $first; let last = $last) {
+                <li>
+                  <img [src]="media(img.url)" [alt]="img.kind === 'FloorPlan' ? 'Floor plan' : 'Property photo'" loading="lazy" />
+                  <span class="image-tags">
+                    @if (img.isCover) { <span class="badge badge-primary">Cover</span> }
+                    @if (img.kind === 'FloorPlan') { <span class="badge">Floor plan</span> }
+                  </span>
+                  @if (l.canEdit) {
+                    <span class="image-actions">
+                      @if (!img.isCover && img.kind === 'Photo') {
+                        <button class="link-button" type="button" [disabled]="uploading()" (click)="makeCover(img)">Make cover</button>
+                      }
+                      <button class="link-button" type="button" [disabled]="uploading() || first" (click)="move(img, -1)" aria-label="Move earlier">←</button>
+                      <button class="link-button" type="button" [disabled]="uploading() || last" (click)="move(img, 1)" aria-label="Move later">→</button>
+                      <button class="link-button danger" type="button" [disabled]="uploading()" (click)="deleteImage(img)">Delete</button>
+                    </span>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="hint">No photos yet.</p>
+          }
+          @if (l.canEdit && l.images.length < l.maxImages) {
+            <div class="upload-row">
+              <div class="form-field">
+                <label for="upload-kind">Image type</label>
+                <select id="upload-kind" [value]="uploadKind()" (change)="uploadKind.set($any($event.target).value)">
+                  <option value="Photo">Photo</option>
+                  <option value="FloorPlan">Floor plan</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="upload">{{ uploading() ? 'Uploading…' : 'Add images' }}</label>
+                <input id="upload" type="file" accept="image/jpeg,image/png,image/webp" multiple [disabled]="uploading()" (change)="upload($event)" />
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      @if (l.canSubmit) {
+        <article class="panel">
+          <div class="panel-header"><div><h2>Submit for review</h2><p>An administrator reviews every listing before it is published.</p></div></div>
+          <div class="panel-body form-stack wide-form">
+            @if (l.submissionIssues.length) {
+              <div class="alert alert-warning missing">
+                <strong>Still needed before you can submit:</strong>
+                <ul>@for (issue of l.submissionIssues; track issue) { <li>{{ issue }}</li> }</ul>
+                @if (form.dirty) { <p>Save your draft to update this list.</p> }
+              </div>
+            } @else {
+              <p class="alert alert-success" role="status">Everything required is filled in.</p>
+            }
+            <label class="checkbox-field" for="declare">
+              <input id="declare" type="checkbox" [checked]="declared()" (change)="declared.set($any($event.target).checked)" />
+              <span>I am the owner of this property or authorized by the owner to list it, and the information is accurate.</span>
+            </label>
+            <div>
+              <button class="btn btn-primary" type="button" [disabled]="busy() || saving() || !declared() || (l.submissionIssues.length > 0 && !form.dirty)" (click)="submit()">
+                {{ busy() ? 'Submitting…' : 'Submit for review' }}
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+
+      <article class="panel">
+        <div class="panel-header"><div><h2>Listing status</h2></div></div>
+        <div class="panel-body">
+          <ol class="history">
+            @for (h of l.history; track $index) {
+              <li>
+                <span [class]="statusBadges[h.toStatus]">{{ statusLabels[h.toStatus] }}</span>
+                <span class="hint">{{ h.createdAt | date: 'MMM d, y, h:mm a' : '+0800' }}</span>
+                @if (h.reason) { <span>{{ h.reason }}</span> }
+              </li>
+            }
+          </ol>
+          <div class="actions">
+            @if (l.canArchive) { <button class="btn btn-secondary btn-sm" type="button" [disabled]="busy()" (click)="transition('archive')">Archive</button> }
+            @if (l.canDelete) { <button class="btn btn-danger btn-sm" type="button" [disabled]="busy()" (click)="remove()">Delete draft</button> }
+          </div>
+        </div>
+      </article>
+    }
+  }
+</div>

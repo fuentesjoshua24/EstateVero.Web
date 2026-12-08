@@ -1,0 +1,77 @@
+<section class="hero" aria-labelledby="home-title">
+  <div class="hero-inner">
+    <p class="eyebrow">EstateVero</p>
+    <h1 id="home-title">Find, rent or sell<br />property in the Philippines.</h1>
+    <p class="lede">
+      Homes, condos and lots for sale and rent, posted by owners and licensed agents.
+    </p>
+    <form class="search" [formGroup]="form" (ngSubmit)="search()" role="search">
+      <div class="form-field">
+        <label for="home-type">Sale or rent</label>
+        <select id="home-type" formControlName="listingType"><option value="ForSale">For sale</option><option value="ForRent">For rent</option></select>
+      </div>
+      <div class="form-field grow">
+        <label for="home-q">Place or keyword</label>
+        <input id="home-q" type="search" formControlName="q" maxlength="100" placeholder="e.g. Quezon City" />
+      </div>
+      <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+    <div class="hero-actions">
+      @if (user()) {
+        <a class="btn btn-secondary" routerLink="/sell">Post a property</a>
+        <a class="btn btn-secondary" routerLink="/account/listings">My listings</a>
+      } @else {
+        <a class="btn btn-secondary" routerLink="/login" [queryParams]="{ mode: 'register' }">Create an account</a>
+        <a class="btn btn-secondary" routerLink="/login">Sign in</a>
+      }
+    </div>
+  </div>
+</section>
+
+@if (featured().length) {
+  <section class="section" aria-labelledby="featured-title">
+    <div class="section-heading"><h2 id="featured-title">Featured properties</h2></div>
+    <ul class="cards">@for (l of featured(); track l.id) { <li><app-property-card [listing]="l" /></li> }</ul>
+  </section>
+}
+
+<section class="section" aria-labelledby="newest-title">
+  <div class="section-heading">
+    <h2 id="newest-title">Newest properties</h2>
+    @if (newest().length) { <a routerLink="/search">See all</a> }
+  </div>
+  @if (loading()) {
+    <p role="status">Loading…</p>
+  } @else if (error()) {
+    <p class="alert" role="alert">{{ error() }}</p>
+  } @else if (newest().length) {
+    <ul class="cards">@for (l of newest(); track l.id) { <li><app-property-card [listing]="l" /></li> }</ul>
+  } @else {
+    <p>No properties have been published yet.</p>
+  }
+</section>
+
+<app-ad-banner class="ad" placement="Homepage" />
+
+@if (places().length) {
+  <section class="section" aria-labelledby="places-title">
+    <div class="section-heading">
+      <h2 id="places-title">Browse by place</h2>
+      <a routerLink="/search" [queryParams]="{ view: 'map' }">Open the map</a>
+    </div>
+    <ul class="places">
+      @for (p of places(); track p.province + p.city) {
+        <li><a routerLink="/search" [queryParams]="{ province: p.province, city: p.city }"><strong>{{ p.city }}</strong>{{ ' ' }}<small>{{ p.province }} · {{ p.count }}</small></a></li>
+      }
+    </ul>
+  </section>
+}
+
+<section class="section" aria-labelledby="how-title">
+  <h2 id="how-title">How it works</h2>
+  <ul class="steps">
+    <li><strong>Browse freely.</strong> Search and view properties without an account.</li>
+    <li><strong>One account for everything.</strong> Save favorites and contact sellers, or post your own property, with the same account.</li>
+    <li><strong>Reviewed listings.</strong> Every listing is checked by our team before it goes public.</li>
+  </ul>
+</section>

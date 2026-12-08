@@ -1,0 +1,131 @@
+<header class="page-header">
+  <p class="eyebrow">Administration</p>
+  <h1>Subscription plans</h1>
+  <p>What a seller can do, and for what price. Changes apply to new purchases and renewals; running plans keep what was bought.</p>
+</header>
+
+<article class="panel" aria-labelledby="plans-title">
+  <div class="panel-header">
+    <div>
+      <h2 id="plans-title">Plans</h2>
+      <p>Orders include unpaid ones. A plan with orders cannot be deleted; deactivate it to stop selling it.</p>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="edit(null)">Add plan</button>
+  </div>
+  @if (error()) { <p class="alert table-alert" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="alert alert-success table-alert" role="status">{{ message() }}</p> }
+
+  @if (editing(); as id) {
+    <form class="editor" [formGroup]="form" (submit)="$event.preventDefault(); save()" novalidate>
+      <h3>{{ id === 'new' ? 'New plan' : 'Edit plan' }}</h3>
+      @if (editingFree()) {
+        <p class="hint">Every member has this plan without paying, so it has no price or credits. A new limit applies at once. A lower one takes no published listings down.</p>
+      }
+      <div class="editor-row">
+        <div class="form-field">
+          <label for="plan-name">Name</label>
+          <input id="plan-name" type="text" formControlName="name" maxlength="60" />
+          @if (form.controls.name.touched && form.controls.name.invalid) { <p class="field-error">Enter 2 to 60 characters.</p> }
+        </div>
+        @if (!editingFree()) {
+          <div class="form-field">
+            <label for="plan-price">Price per month (₱)</label>
+            <input id="plan-price" type="number" formControlName="monthlyPrice" min="1" max="1000000" step="0.01" inputmode="decimal" />
+            @if (form.controls.monthlyPrice.touched && form.controls.monthlyPrice.invalid) { <p class="field-error">Enter ₱1 to ₱1,000,000 with at most 2 decimals.</p> }
+          </div>
+        }
+      </div>
+      <div class="editor-row">
+        <div class="form-field">
+          <label for="plan-limit">Active listings</label>
+          <input id="plan-limit" type="number" formControlName="listingLimit" min="1" max="10000" inputmode="numeric" />
+          @if (form.controls.listingLimit.touched && form.controls.listingLimit.invalid) { <p class="field-error">Enter a whole number from 1 to 10,000.</p> }
+        </div>
+        <div class="form-field narrow">
+          <label for="plan-order">Order</label>
+          <input id="plan-order" type="number" formControlName="sortOrder" min="0" max="10000" />
+        </div>
+      </div>
+      @if (!editingFree()) {
+        <div class="editor-row">
+          <div class="form-field">
+            <label for="plan-credits">Featured credits per month</label>
+            <input id="plan-credits" type="number" formControlName="featuredCredits" min="0" max="1000" inputmode="numeric" aria-describedby="plan-credits-hint" />
+            @if (form.controls.featuredCredits.touched && form.controls.featuredCredits.invalid) { <p class="field-error">Enter a whole number from 0 to 1,000.</p> }
+          </div>
+          <div class="form-field">
+            <label for="plan-credit-days">Days per credit</label>
+            <input id="plan-credit-days" type="number" formControlName="featuredCreditDays" min="1" max="365" inputmode="numeric" />
+            @if (form.controls.featuredCreditDays.touched && form.controls.featuredCreditDays.invalid) { <p class="field-error">Enter 1 to 365 whole days.</p> }
+          </div>
+        </div>
+        <p class="hint" id="plan-credits-hint">A credit puts one published listing at the top of the search results without another payment. Unused credits end with the month.</p>
+      }
+      <div class="editor-row">
+        <div class="form-field">
+          <label for="plan-inquiries">New inquiries per month (empty = unlimited)</label>
+          <input id="plan-inquiries" type="number" formControlName="inquiryLimit" min="1" max="100000" inputmode="numeric" aria-describedby="plan-inquiries-hint" />
+          @if (form.controls.inquiryLimit.touched && form.controls.inquiryLimit.invalid) { <p class="field-error">Enter a whole number from 1 to 100,000, or leave it empty.</p> }
+        </div>
+      </div>
+      <p class="hint" id="plan-inquiries-hint">Buyers can always write. The seller cannot open inquiries above the limit until a bigger plan has room for them.
+        Sellers get the best of the free plan and what they bought, so a limit on a paid plan works only when the free plan has a lower one.</p>
+      <fieldset class="checks">
+        <legend>Included tools</legend>
+        <label class="checkbox-field"><input id="plan-lead-tools" type="checkbox" formControlName="leadTools" /> Lead tools (stages, notes, follow-up dates, search)</label>
+        <label class="checkbox-field"><input id="plan-analytics" type="checkbox" formControlName="analytics" /> Analytics (views, saves, inquiries)</label>
+        <label class="checkbox-field"><input id="plan-lead-analytics" type="checkbox" formControlName="leadAnalytics" /> Lead analytics (answer times, stages)</label>
+      </fieldset>
+      <div class="form-field">
+        <label for="plan-description">Benefits (optional)</label>
+        <textarea id="plan-description" formControlName="description" maxlength="300" rows="2" aria-describedby="plan-description-hint"></textarea>
+        <p class="hint" id="plan-description-hint">Sellers see this text next to the plan. Only promise what they really get.</p>
+      </div>
+      @if (!editingFree()) {
+        <label class="checkbox-field"><input id="plan-active" type="checkbox" formControlName="isActive" /> Active (sellers can buy it)</label>
+      }
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Save plan</button>
+        <button class="btn btn-secondary" type="button" (click)="editing.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="empty" role="status">Loading…</p>
+  } @else if (plans().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Per month</th><th scope="col">Active listings</th><th scope="col">Credits</th><th scope="col">Inquiries</th><th scope="col">Tools</th>
+            <th scope="col">Members now</th><th scope="col">Orders</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          @for (p of plans(); track p.id) {
+            <tr>
+              <td data-label="Name"><span class="name"><strong>{{ p.name }}</strong><small>order {{ p.sortOrder }}</small></span></td>
+              <td data-label="Per month">{{ p.isFree ? 'Free' : peso(p.monthlyPrice) }}</td>
+              <td data-label="Active listings">{{ p.listingLimit }}</td>
+              <td data-label="Credits">{{ p.featuredCredits ? p.featuredCredits + ' × ' + days(p.featuredCreditDays) : '—' }}</td>
+              <td data-label="Inquiries">{{ p.inquiryLimit ?? 'Unlimited' }}</td>
+              <td data-label="Tools">{{ tools(p) }}</td>
+              <td data-label="Members now">{{ p.isFree ? 'Everyone else' : p.subscriberCount }}</td>
+              <td data-label="Orders">{{ p.isFree ? '—' : p.purchaseCount }}</td>
+              <td data-label="Status">
+                @if (p.isActive) { <span class="badge badge-success">Active</span> } @else { <span class="badge">Inactive</span> }
+              </td>
+              <td class="actions-cell">
+                <button class="link-button" type="button" (click)="edit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
+                @if (!p.isFree && p.purchaseCount === 0) {
+                  <button class="link-button danger" type="button" (click)="remove(p)" [attr.aria-label]="'Delete ' + p.name">Delete</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</article>
+
+<app-price-history />

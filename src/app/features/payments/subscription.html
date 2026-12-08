@@ -1,0 +1,95 @@
+<div class="account-page">
+  <header class="page-header">
+    <p class="eyebrow">My account</p>
+    <h1>My plan</h1>
+    <p>Your plan decides how many of your properties can be waiting for review or published at the same time, and which tools you have.</p>
+  </header>
+  <app-account-nav />
+
+  @if (loading()) {
+    <p class="hint" role="status">Loading…</p>
+  } @else if (mine(); as m) {
+    <article class="panel" aria-labelledby="plan-title">
+      <div class="panel-header"><div><h2 id="plan-title">{{ m.planName }}</h2><p>Your plan now</p></div></div>
+      <div class="panel-body">
+        <dl class="facts">
+          <div><dt>Active listings</dt><dd>{{ m.activeListings }} of {{ m.listingLimit }}</dd></div>
+          @if (m.pausedListings) { <div><dt>Paused listings</dt><dd>{{ m.pausedListings }}</dd></div> }
+          @if (m.creditsLeft) { <div><dt>Featured credits left</dt><dd>{{ m.creditsLeft }}</dd></div> }
+          @if (m.features.inquiryLimit !== null) { <div><dt>New inquiries this month</dt><dd>{{ m.openInquiries }} of {{ m.features.inquiryLimit }}</dd></div> }
+        </dl>
+        @if (included(m.features, false); as lines) { @if (lines.length) { <ul class="notes included">@for (line of lines; track line) { <li>{{ line }}</li> }</ul> } }
+        @if (m.lockedInquiries) {
+          <p class="alert alert-warning">
+            {{ m.lockedInquiries === 1 ? '1 inquiry is' : m.lockedInquiries + ' inquiries are' }} above the monthly limit of your plan and still closed.
+            They open by themselves as far as a bigger plan has room.
+          </p>
+        }
+        @if (m.pausedListings) {
+          <p class="alert alert-warning">
+            {{ m.pausedListings === 1 ? '1 listing is' : m.pausedListings + ' listings are' }} paused and not published, because an earlier plan ended.
+            Paused listings come back by themselves when you choose a plan with enough places. <a routerLink="/account/listings">See my listings</a>
+          </p>
+        } @else if (m.activeListings > m.listingLimit) {
+          <p class="alert alert-warning">You have more active listings than your plan allows, so you cannot submit another one.</p>
+        }
+        @if (m.subscriptions.length) {
+          <ul class="months">
+            @for (s of m.subscriptions; track s.id) {
+              <li>
+                <span class="payment-main">
+                  <strong>{{ s.planName }}</strong>
+                  <small>{{ s.startsAt | date: 'MMM d, y' : '+0800' }} to {{ s.endsAt | date: 'MMM d, y' : '+0800' }} · {{ s.listingLimit }} active listings</small>
+                  @if (s.featuredCredits) { <small>{{ s.creditsUsed }} of {{ credits(s.featuredCredits) }} used</small> }
+                </span>
+                <span class="payment-side">
+                  <span [class]="s.isRunning ? 'badge badge-success' : 'badge'">{{ s.isRunning ? 'Running' : 'Starts later' }}</span>
+                  <a [routerLink]="['/account/payments', s.paymentId]" [attr.aria-label]="'Payment for ' + s.planName + ' from ' + (s.startsAt | date: 'MMM d, y' : '+0800')">{{ peso(s.price) }}</a>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </article>
+
+    @if (m.problem) {
+      <p class="alert alert-warning">{{ m.problem }} @if (m.needsSellerProfile) { <a routerLink="/sell">Go to your seller profile</a> }</p>
+    }
+    @if (!paid().length) {
+      <p>No paid plans are offered right now.</p>
+    } @else {
+      <form (submit)="$event.preventDefault(); buy()">
+        <fieldset class="packages">
+          <legend>Choose a plan</legend>
+          @for (p of paid(); track p.id) {
+            <label class="package">
+              <input type="radio" name="plan" [value]="p.id" [formControl]="choice" />
+              <span class="package-main">
+                <strong>{{ p.name }}</strong>
+                <span>Up to {{ p.listingLimit }} active listings</span>
+                @if (p.featuredCredits) { <span>{{ credits(p.featuredCredits) }}, {{ days(p.featuredCreditDays) }} each</span> }
+                @for (line of included(p.features, limited()); track line) { <span>{{ line }}</span> }
+                @if (p.description) { <small>{{ p.description }}</small> }
+                @if (p.startsAt) { <small>Starts on {{ p.startsAt | date: 'MMM d, y' : '+0800' }}, after the plan you already paid for</small> }
+              </span>
+              <span class="package-price"><strong>{{ peso(p.monthlyPrice) }}</strong><small>1 month</small></span>
+            </label>
+          }
+        </fieldset>
+        <ul class="notes">
+          @if (free(); as f) { <li>Without a paid plan you can have {{ f.listingLimit }} active {{ f.listingLimit === 1 ? 'listing' : 'listings' }} for free.</li> }
+          <li>You pay for one month. Nothing renews automatically; we remind you before it ends.</li>
+          <li>A bigger plan starts as soon as your payment is confirmed. The plan you have keeps running until its own end, and its remaining days are not refunded.</li>
+          <li>When a plan ends, listings above the remaining limit are paused
+            {{ m.graceDays ? 'after ' + days(m.graceDays) : 'right away' }}. Nothing is deleted.</li>
+        </ul>
+        @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+        <button class="btn btn-primary" type="submit" [disabled]="busy() || !!m.problem">{{ busy() ? 'Opening the payment page…' : 'Continue to payment' }}</button>
+        <p class="hint">You pay on the secure page of PayMongo, our payment provider. EstateVero never sees your card or wallet details.</p>
+      </form>
+    }
+  } @else {
+    <p class="alert" role="alert">{{ error() }}</p>
+  }
+</div>

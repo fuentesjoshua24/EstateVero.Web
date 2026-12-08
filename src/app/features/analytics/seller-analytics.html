@@ -1,0 +1,95 @@
+<div class="account-page">
+  <header class="page-header">
+    <p class="eyebrow">My account</p>
+    <h1>Analytics</h1>
+    <p>How buyers find your listings. Days are in Philippine time.</p>
+  </header>
+  <app-account-nav />
+
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (stats()?.performance || stats()?.leads) {
+    <div class="periods" role="group" aria-label="Period">
+      @for (d of options; track d) {
+        <button class="btn btn-sm" type="button" [class.btn-primary]="days() === d" [class.btn-secondary]="days() !== d" [attr.aria-pressed]="days() === d" (click)="load(d)">{{ d }} days</button>
+      }
+    </div>
+  }
+  @if (loading()) { <p class="hint" role="status">Loading…</p> }
+
+  @if (stats(); as s) {
+    <div class="parts" [class.stale]="loading()">
+      @if (s.performance; as p) {
+        <section aria-labelledby="listings-title">
+          <h2 id="listings-title">Your listings</h2>
+          <div class="activity">
+            <div class="charts">
+              @for (c of charts(); track c.title) { <app-daily-chart class="panel panel-body" [title]="c.title" [points]="c.points" /> }
+            </div>
+            <p class="hint">Views are visits to the property page. The same person can count more than once; your own visits do not count.</p>
+            <details class="panel panel-body">
+              <summary>Show the daily numbers as a table</summary>
+              <div class="scroll">
+                <table>
+                  <thead><tr><th scope="col">Day</th><th scope="col">Views</th><th scope="col">Saves</th><th scope="col">Inquiries</th></tr></thead>
+                  <tbody>
+                    @for (d of newestFirst(); track d.date) {
+                      <tr><th scope="row">{{ d.date | date: 'MMM d, y' }}</th><td>{{ d.views }}</td><td>{{ d.saves }}</td><td>{{ d.inquiries }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+            <article class="panel panel-body">
+              <h3>Per listing</h3>
+              @if (p.listings.length) {
+                <ul class="listings">
+                  @for (l of p.listings; track l.id) {
+                    <li>
+                      <span class="title"><a [routerLink]="['/account/listings', l.id]">{{ l.title }}</a><small>{{ statusLabels[l.status] }}</small></span>
+                      <dl>
+                        <div><dt>Views</dt><dd>{{ l.views }}</dd></div>
+                        <div><dt>Saves</dt><dd>{{ l.saves }}</dd></div>
+                        <div><dt>Inquiries</dt><dd>{{ l.inquiries }}</dd></div>
+                      </dl>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="hint">You have no published listing yet.</p>
+              }
+            </article>
+          </div>
+        </section>
+      } @else {
+        <section class="panel panel-body upgrade" aria-labelledby="no-analytics">
+          <h2 id="no-analytics">Analytics is not in your plan</h2>
+          <p>See how often your listings are viewed and saved, and how many inquiries each one brings. Views are counted already, so you will also see the past weeks.</p>
+          <a class="btn btn-primary" routerLink="/account/subscription">See the plans</a>
+        </section>
+      }
+
+      @if (s.leads; as leads) {
+        <section aria-labelledby="leads-title">
+          <h2 id="leads-title">Your leads</h2>
+          <div class="activity">
+            <ul class="tiles">
+              <li class="panel"><strong>{{ leads.received }}</strong>{{ ' ' }}<span>inquiries received</span></li>
+              <li class="panel"><strong>{{ leads.answered }}</strong>{{ ' ' }}<span>answered</span></li>
+              <li class="panel"><strong>{{ duration(leads.medianMinutesToAnswer) }}</strong>{{ ' ' }}<span>typical time to your first answer</span></li>
+            </ul>
+            <article class="panel panel-body">
+              <h3>Where they stand</h3>
+              <ol>
+                @for (r of leads.stages; track r.stage) {
+                  <li><span class="name">{{ stageLabels[r.stage] }}</span><span class="count">{{ r.count }}</span><span class="track" aria-hidden="true">@if (r.count) { <span [style.width.%]="(r.count / mostInStage()) * 100"></span> }</span></li>
+                }
+              </ol>
+            </article>
+          </div>
+        </section>
+      } @else if (s.performance) {
+        <p class="hint">A bigger plan can also show how fast you answer and where your leads stand. <a routerLink="/account/subscription">See the plans</a></p>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,65 @@
+<header class="page-header">
+  <p class="eyebrow">Moderation</p>
+  <h1>Listings</h1>
+  <p>Review submitted listings, oldest first. Only approved listings are public.</p>
+</header>
+
+<article class="panel">
+  <div class="panel-header toolbar">
+    <div class="filter-tabs" role="group" aria-label="Filter by status">
+      @for (tab of tabs; track tab.label) {
+        <button type="button" [class.active]="status() === tab.status" [attr.aria-pressed]="status() === tab.status"
+                (click)="filter(tab.status)">{{ tab.label }}</button>
+      }
+    </div>
+    <form class="search" role="search" (submit)="$event.preventDefault(); load(1)">
+      <label class="sr-only" for="listing-search">Search by title, city, seller name or email</label>
+      <input id="listing-search" type="search" [formControl]="search" placeholder="Title, city, seller or email" maxlength="100" />
+      <button class="btn btn-secondary" type="submit" [disabled]="loading()">Search</button>
+    </form>
+  </div>
+
+  @if (error()) { <p class="alert list-alert" role="alert">{{ error() }}</p> }
+
+  @if (loading()) {
+    <p class="empty" role="status">Loading…</p>
+  } @else if (!items().length) {
+    <p class="empty">{{ status() === 'Pending' ? 'No listings are waiting for review.' : 'No listings found.' }}</p>
+  } @else {
+    <ul class="rows">
+      @for (item of items(); track item.id) {
+        <li>
+          <a class="row-link" [routerLink]="['/admin/listings', item.id]">
+            @if (item.coverUrl) {
+              <img [src]="media(item.coverUrl)" alt="" loading="lazy" />
+            } @else {
+              <span class="noimg">No photo</span>
+            }
+            <span class="row-main">
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.categoryName }} · {{ typeLabels[item.listingType] }}@if (item.city) { · {{ item.city }}, {{ item.province }} }</small>
+              <small>
+                {{ item.sellerName }} ({{ item.sellerEmail }})
+                @if (item.licenseStatus; as license) {
+                  · Agent: <span [class]="licenseBadges[license]">{{ licenseLabels[license] }}</span>
+                }
+              </small>
+            </span>
+            <span class="row-side">
+              <span [class]="statusBadges[item.status]">{{ statusLabels[item.status] }}</span>
+              <span class="price">{{ peso(item.price) }}@if (item.listingType === 'ForRent' && item.price !== null) {<small>/mo</small>}</span>
+              @if (item.submittedAt) { <small>Submitted {{ item.submittedAt | date: 'MMM d, y, h:mm a' : '+0800' }}</small> }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (totalPages() > 1) {
+      <nav class="pager" aria-label="Pages">
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() <= 1 || loading()" (click)="load(page() - 1)">Previous</button>
+        <span>Page {{ page() }} of {{ totalPages() }}</span>
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() >= totalPages() || loading()" (click)="load(page() + 1)">Next</button>
+      </nav>
+    }
+  }
+</article>

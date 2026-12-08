@@ -1,0 +1,56 @@
+<header class="page-header">
+  <p class="eyebrow">Moderation</p>
+  <h1>Agent verifications</h1>
+  <p>Check each agent's PRC license number, expiry and ID photo against PRC records, then verify or reject it.</p>
+</header>
+
+<article class="panel">
+  <div class="panel-header toolbar">
+    <div class="filter-tabs" role="group" aria-label="Filter by status">
+      @for (t of tabs; track t.label) {
+        <button type="button" [class.active]="tab() === t" [attr.aria-pressed]="tab() === t"
+                (click)="filter(t)">{{ t.label }}</button>
+      }
+    </div>
+    <form class="search" role="search" (submit)="$event.preventDefault(); load(1)">
+      <label class="sr-only" for="license-search">Search by license number, name or email</label>
+      <input id="license-search" type="search" [formControl]="search" placeholder="License number, name or email" maxlength="100" />
+      <button class="btn btn-secondary" type="submit" [disabled]="loading()">Search</button>
+    </form>
+  </div>
+
+  @if (error()) { <p class="alert list-alert" role="alert">{{ error() }}</p> }
+
+  @if (loading()) {
+    <p class="empty" role="status">Loading…</p>
+  } @else if (!items().length) {
+    <p class="empty">{{ tab().agency ? 'No agencies are waiting for review.' : tab().status === 'Unverified' ? 'No licenses are waiting for review.' : 'No licenses found.' }}</p>
+  } @else {
+    <ul class="rows">
+      @for (item of items(); track item.id) {
+        <li>
+          <a class="row-link no-thumb" [routerLink]="['/admin/agent-licenses', item.id]">
+            <span class="row-main">
+              <strong>{{ item.legalName }}</strong>
+              <small>{{ roleLabels[item.role] }} · PRC {{ item.licenseNumber }} · expires {{ item.expiresOn }}</small>
+              <small>{{ item.email }}@if (item.pendingListings) { · {{ item.pendingListings }} listing(s) pending review }</small>
+            </span>
+            <span class="row-side">
+              <span [class]="licenseBadges[item.status]">{{ licenseLabels[item.status] }}</span>
+              @if (item.expired) { <span class="badge badge-danger">Expired</span> }
+              @if (!item.hasPrcId) { <span class="badge">No PRC ID photo</span> }
+              <small>Updated {{ item.updatedAt | date: 'MMM d, y' : '+0800' }}</small>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (totalPages() > 1) {
+      <nav class="pager" aria-label="Pages">
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() <= 1 || loading()" (click)="load(page() - 1)">Previous</button>
+        <span>Page {{ page() }} of {{ totalPages() }}</span>
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() >= totalPages() || loading()" (click)="load(page() + 1)">Next</button>
+      </nav>
+    }
+  }
+</article>

@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["ng", "serve", "--port", "4300"],
+      "port": 4300
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "../EstateVero.API/EstateVero.API/EstateVero.API.csproj", "--launch-profile", "EstateVero.API"],
+      "port": 5100,
+      "url": "http://localhost:5100"
+    }
+  ]
+}

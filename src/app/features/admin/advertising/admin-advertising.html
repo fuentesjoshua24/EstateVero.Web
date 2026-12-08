@@ -1,0 +1,134 @@
+<header class="page-header">
+  <p class="eyebrow">Administration</p>
+  <h1>Advertising</h1>
+  <p>Campaigns of companies, always labelled “Advertisement”. One is shown at a time per place; several in the same place take turns.</p>
+</header>
+
+<article class="panel" aria-labelledby="campaigns-title">
+  <div class="panel-header">
+    <div>
+      <h2 id="campaigns-title">Campaigns</h2>
+      <p>Advertisers pay you directly. A campaign is shown only after you record its payment.</p>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="edit(null)">Add campaign</button>
+  </div>
+  @if (error()) { <p class="alert table-alert" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="alert alert-success table-alert" role="status">{{ message() }}</p> }
+
+  @if (editing()) {
+    <form class="editor" [formGroup]="form" (submit)="$event.preventDefault(); save()" novalidate>
+      <h3>{{ edited() ? 'Edit campaign' : 'New campaign' }}</h3>
+      <div class="editor-row">
+        <div class="form-field">
+          <label for="ad-slot">Slot</label>
+          <select id="ad-slot" formControlName="slotId">
+            <option value="">Choose…</option>
+            @for (s of choices(); track s.id) { <option [value]="s.id">{{ s.name }} – {{ peso(s.price) }}, {{ days(s.durationDays) }}</option> }
+          </select>
+          @if (form.controls.slotId.touched && form.controls.slotId.invalid) { <p class="field-error">Choose a slot.</p> }
+        </div>
+        <div class="form-field">
+          <label for="ad-start">First day</label>
+          <input id="ad-start" type="date" formControlName="startsOn" />
+          @if (form.controls.startsOn.touched && form.controls.startsOn.invalid) { <p class="field-error">Choose the first day.</p> }
+        </div>
+      </div>
+      <div class="editor-row">
+        <div class="form-field">
+          <label for="ad-advertiser">Advertiser</label>
+          <input id="ad-advertiser" type="text" formControlName="advertiserName" maxlength="100" />
+          @if (form.controls.advertiserName.touched && form.controls.advertiserName.invalid) { <p class="field-error">Enter 2 to 100 characters.</p> }
+        </div>
+        <div class="form-field">
+          <label for="ad-contact">Contact email (optional, not public)</label>
+          <input id="ad-contact" type="email" formControlName="contactEmail" maxlength="254" />
+          @if (form.controls.contactEmail.touched && form.controls.contactEmail.invalid) { <p class="field-error">Enter a valid email address.</p> }
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="ad-headline">Headline</label>
+        <input id="ad-headline" type="text" formControlName="headline" maxlength="80" />
+        @if (form.controls.headline.touched && form.controls.headline.invalid) { <p class="field-error">Enter 2 to 80 characters.</p> }
+      </div>
+      <div class="form-field">
+        <label for="ad-body">Text (optional)</label>
+        <textarea id="ad-body" formControlName="body" maxlength="200" rows="2"></textarea>
+      </div>
+      <div class="form-field">
+        <label for="ad-link">Link</label>
+        <input id="ad-link" type="url" formControlName="linkUrl" maxlength="500" placeholder="https://" />
+        @if (form.controls.linkUrl.touched && form.controls.linkUrl.invalid) { <p class="field-error">Enter a full address that starts with https://.</p> }
+      </div>
+      <label class="checkbox-field"><input id="ad-paused" type="checkbox" formControlName="isPaused" /> Paused (not shown; its days keep running)</label>
+      @if (!edited()) { <p class="hint">You can add an image after saving.</p> }
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Save campaign</button>
+        <button class="btn btn-secondary" type="button" (click)="editing.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <div class="toolbar">
+    <div class="form-field">
+      <label for="ad-state">Show</label>
+      <select id="ad-state" [formControl]="state" (change)="load(1)">
+        <option value="">All campaigns</option>
+        @for (s of states; track s) { <option [value]="s">{{ stateLabels[s] }}</option> }
+      </select>
+    </div>
+  </div>
+  @if (loading()) {
+    <p class="empty" role="status">Loading…</p>
+  } @else if (!items().length) {
+    <p class="empty">{{ state.value ? 'No campaigns match.' : 'No campaigns yet.' }}</p>
+  } @else {
+    <ul class="campaigns">
+      @for (a of items(); track a.id) {
+        <li>
+          <div class="top">
+            <span class="name"><strong>{{ a.headline }}</strong><small>{{ a.advertiserName }}@if (a.contactEmail) { · {{ a.contactEmail }} }</small></span>
+            <span [class]="stateBadges[a.state]">{{ stateLabels[a.state] }}</span>
+          </div>
+          @if (a.imageUrl) { <img [src]="media(a.imageUrl)" alt="" /> }
+          @if (a.body) { <p>{{ a.body }}</p> }
+          <p><a [href]="a.linkUrl" target="_blank" rel="noopener noreferrer">{{ a.linkUrl }}</a></p>
+          <p class="muted">
+            {{ a.slotName }} ({{ placements[a.placement] }}) · {{ peso(a.price) }} ·
+            {{ a.startsAt | date: 'MMM d, y' : '+0800' }}, {{ days(a.durationDays) }}, until {{ a.endsAt | date: 'MMM d, y, h:mm a' : '+0800' }}
+          </p>
+          @if (a.paidAt) { <p class="muted">Paid, recorded {{ a.paidAt | date: 'MMM d, y' : '+0800' }}: {{ a.paymentReference }}</p> }
+          <p class="muted">Shown {{ a.views }} {{ a.views === 1 ? 'time' : 'times' }} · {{ a.clicks }} {{ a.clicks === 1 ? 'click' : 'clicks' }}</p>
+          @if (paying() === a.id) {
+            <form class="pay" (submit)="$event.preventDefault(); recordPayment(a)" novalidate>
+              <div class="form-field">
+                <label for="ad-reference">Receipt or bank reference for {{ peso(a.price) }}</label>
+                <input id="ad-reference" type="text" [formControl]="reference" maxlength="100" />
+                @if (reference.touched && reference.invalid) { <p class="field-error">Enter 2 to 100 characters.</p> }
+              </div>
+              <button class="btn btn-primary" type="submit" [disabled]="busy()">Record payment</button>
+              <button class="btn btn-secondary" type="button" (click)="paying.set(null)">Cancel</button>
+            </form>
+          }
+          <div class="links">
+            @if (!a.paidAt && paying() !== a.id) { <button class="link-button" type="button" (click)="openPayment(a)" [attr.aria-label]="'Record the payment of ' + a.headline">Record payment</button> }
+            <button class="link-button" type="button" (click)="edit(a)" [attr.aria-label]="'Edit ' + a.headline">Edit</button>
+            <button class="link-button" type="button" [disabled]="busy()" (click)="picker.click()" [attr.aria-label]="(a.imageUrl ? 'Replace the image of ' : 'Add an image to ') + a.headline">{{ a.imageUrl ? 'Replace image' : 'Add image' }}</button>
+            <input #picker type="file" hidden accept="image/jpeg,image/png,image/webp" (change)="setImage(a, picker)" />
+            @if (a.imageUrl) { <button class="link-button" type="button" [disabled]="busy()" (click)="removeImage(a)" [attr.aria-label]="'Remove the image of ' + a.headline">Remove image</button> }
+            @if (!a.paidAt) { <button class="link-button danger" type="button" [disabled]="busy()" (click)="remove(a)" [attr.aria-label]="'Delete ' + a.headline">Delete</button> }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (pages() > 1) {
+      <nav class="pager" aria-label="Campaign pages">
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() <= 1" (click)="load(page() - 1)">Previous</button>
+        <span>Page {{ page() }} of {{ pages() }}</span>
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() >= pages()" (click)="load(page() + 1)">Next</button>
+      </nav>
+    }
+  }
+</article>
+
+<app-ad-slots [slots]="slots()" (changed)="slotsChanged()" />
+<app-price-history />

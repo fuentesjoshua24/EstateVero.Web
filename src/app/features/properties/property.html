@@ -1,0 +1,131 @@
+<div class="page">
+  <p class="back"><a routerLink="/search">← All properties</a></p>
+
+  @if (loading()) {
+    <p role="status">Loading…</p>
+  } @else if (notFound()) {
+    <div class="panel empty">
+      <h1>This property is not available</h1>
+      <p>It may have been sold, rented or withdrawn by the seller.</p>
+      <a class="btn btn-primary" routerLink="/search">Browse properties</a>
+    </div>
+  } @else if (error()) {
+    <p class="alert" role="alert">{{ error() }}</p>
+  } @else if (listing(); as l) {
+    <div class="layout">
+      <div class="main">
+        @if (image(); as img) {
+          <section aria-label="Photos">
+            <a class="photo" [href]="media(img.url)" target="_blank" rel="noopener">
+              <img [src]="media(img.url)" [alt]="(img.kind === 'FloorPlan' ? 'Floor plan' : 'Photo') + ', ' + (imageIndex() + 1) + ' of ' + l.images.length" />
+            </a>
+            @if (l.images.length > 1) {
+              <ul class="thumbs">
+                @for (t of l.images; track t.id; let i = $index) {
+                  <li>
+                    <button type="button" [class.active]="i === imageIndex()" [attr.aria-pressed]="i === imageIndex()"
+                      [attr.aria-label]="'Show ' + (t.kind === 'FloorPlan' ? 'floor plan' : 'photo') + ' ' + (i + 1)" (click)="imageIndex.set(i)">
+                      <img [src]="media(t.url)" alt="" loading="lazy" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
+        <header class="heading">
+          <div>
+            <p class="eyebrow">{{ l.categoryName }} · {{ typeLabels[l.listingType] }}</p>
+            <h1>{{ l.title }}</h1>
+            <p class="place">{{ address() }}</p>
+          </div>
+          <app-save-button [listingId]="l.id" [title]="l.title" [saved]="l.isSaved" />
+        </header>
+
+        <section class="panel">
+          <div class="panel-header"><h2>Details</h2></div>
+          <dl class="panel-body facts">
+            @if (l.bedrooms !== null) { <div><dt>Bedrooms</dt><dd>{{ l.bedrooms }}</dd></div> }
+            @if (l.bathrooms !== null) { <div><dt>Bathrooms</dt><dd>{{ l.bathrooms }}</dd></div> }
+            @if (l.floorAreaSqm !== null) { <div><dt>Floor area</dt><dd>{{ l.floorAreaSqm }} sqm</dd></div> }
+            @if (l.lotAreaSqm !== null) { <div><dt>Lot area</dt><dd>{{ l.lotAreaSqm }} sqm</dd></div> }
+            @if (l.parkingSpaces !== null) { <div><dt>Parking spaces</dt><dd>{{ l.parkingSpaces }}</dd></div> }
+            @if (l.floorLevel) { <div><dt>Floor level</dt><dd>{{ l.floorLevel }}</dd></div> }
+            @if (l.furnishing) { <div><dt>Furnishing</dt><dd>{{ furnishingLabels[l.furnishing] }}</dd></div> }
+            @if (l.yearBuilt) { <div><dt>Year built</dt><dd>{{ l.yearBuilt }}</dd></div> }
+            @if (l.availableFrom) { <div><dt>Available from</dt><dd>{{ l.availableFrom | date: 'MMM d, y' }}</dd></div> }
+            @if (l.titleStatus) { <div><dt>Title (declared by seller)</dt><dd>{{ titleStatusLabels[l.titleStatus] }}</dd></div> }
+            @if (l.publishedAt) { <div><dt>Published</dt><dd>{{ l.publishedAt | date: 'MMM d, y' : '+0800' }}</dd></div> }
+          </dl>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>Description</h2></div>
+          <div class="panel-body">
+            <p class="description">{{ l.description }}</p>
+            @if (l.videoUrl) { <p><a [href]="l.videoUrl" target="_blank" rel="noopener noreferrer nofollow">Watch the video</a></p> }
+          </div>
+        </section>
+
+        @if (l.amenities.length) {
+          <section class="panel">
+            <div class="panel-header"><h2>Amenities</h2></div>
+            <ul class="panel-body amenities">@for (a of l.amenities; track a) { <li>{{ a }}</li> }</ul>
+          </section>
+        }
+
+        <section class="panel">
+          <div class="panel-header"><h2>Location</h2></div>
+          <div class="panel-body">
+            <p>{{ address() }}</p>
+            @if (l.approximateLocation) { <p class="hint">The seller hides the exact address, so the map shows only the general area.</p> }
+            @if (point(); as p) {
+              <app-location-map [point]="p" [approximate]="l.approximateLocation" label="Map of the location" />
+              <p class="map-link"><a [href]="'https://www.google.com/maps?q=' + p.latitude + ',' + p.longitude" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <aside class="side" aria-label="Price and seller">
+        <section class="panel panel-body">
+          <p class="price">{{ peso(l.price) }}@if (l.listingType === 'ForRent') { <small>/month</small> }</p>
+          @if (l.priceNegotiable) { <p><span class="badge">Negotiable</span></p> }
+          <dl class="terms">
+            @if (l.securityDepositMonths !== null) { <div><dt>Security deposit</dt><dd>{{ l.securityDepositMonths }} mo.</dd></div> }
+            @if (l.advancePaymentMonths !== null) { <div><dt>Advance payment</dt><dd>{{ l.advancePaymentMonths }} mo.</dd></div> }
+            @if (l.minimumLeaseMonths !== null) { <div><dt>Minimum lease</dt><dd>{{ l.minimumLeaseMonths }} mo.</dd></div> }
+            @if (l.associationDuesMonthly !== null) { <div><dt>Association dues</dt><dd>{{ peso(l.associationDuesMonthly) }}/mo.</dd></div> }
+          </dl>
+        </section>
+
+        <section class="panel panel-body seller">
+          <h2>{{ l.seller.profileType === 'Agent' ? 'Listed by an agent' : 'Listed by the owner' }}</h2>
+          <p class="seller-name">{{ l.seller.displayName }}</p>
+          @if (l.seller.profileType === 'Agent') {
+            @if (l.seller.agentRole) { <p>{{ roleLabels[l.seller.agentRole] }}@if (l.seller.agencyName) { · {{ l.seller.agencyName }} }</p> }
+            @if (l.seller.badge) { <p><span class="badge badge-success">✓ {{ badgeLabels[l.seller.badge] }}</span></p> }
+            @if (l.seller.licenseVerified) {
+              <p><span class="badge badge-success">PRC license verified</span></p>
+            } @else {
+              <p><span class="badge badge-warning">PRC license not verified</span></p>
+            }
+          }
+          @if (l.isOwn) {
+            <p>This is your listing.</p>
+            <a class="btn btn-secondary btn-block" [routerLink]="['/account/listings', l.id]">Manage listing</a>
+          } @else if (l.seller.mobileNumber; as phone) {
+            <a class="btn btn-primary btn-block" [href]="'tel:' + phone">Call {{ phone }}</a>
+            <app-contact-seller [listing]="l" />
+          } @else {
+            <a class="btn btn-primary btn-block" routerLink="/login" [queryParams]="{ returnUrl }">Sign in to contact the seller</a>
+          }
+          <p class="hint">Visit the property and check its documents before you pay anything.</p>
+        </section>
+        @if (!l.isOwn && !isAdmin()) { <app-report-listing [listing]="l" /> }
+        <app-ad-banner class="ad" placement="Property" />
+      </aside>
+    </div>
+  }
+</div>

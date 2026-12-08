@@ -1,0 +1,59 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="wordmark" routerLink="/" aria-label="EstateVero home">EstateVero</a>
+
+    <nav class="header-actions" aria-label="Main">
+      <a class="header-link icon-link browse-link" routerLink="/search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" /></svg>
+        <span>Browse</span>
+      </a>
+      <a class="header-link post-link" routerLink="/sell"><span>Post<span class="wide-text"> a property</span></span></a>
+      @if (showAdminLink()) { <a class="header-link admin-link" routerLink="/admin">Admin</a> }
+      @if (user()) {
+        <a class="header-link icon-link notifications-link" routerLink="/account/notifications" [attr.aria-label]="notificationsLabel()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11c0-3.1-1.6-5.6-4.5-6.3V4a2.5 2.5 0 0 0-5 0v.7C6.6 5.4 5 7.9 5 11v5l-2 2v1h18v-1l-2-2Zm-2 1H7v-6c0-2.5 1.5-4.5 5-4.5s5 2 5 4.5v6Z" /></svg>
+          @if (unread()) { <span class="bag-count" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span> }
+        </a>
+      }
+      @if (user(); as currentUser) {
+        <a class="header-link icon-link account-link" routerLink="/account/dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-3.3 0-9 1.7-9 5v2h18v-2c0-3.3-5.7-5-9-5Z" /></svg>
+          <span>Hi, {{ currentUser.firstName }}</span>
+        </a>
+        <button type="button" class="header-link sign-out" (click)="logout()">Sign out</button>
+      } @else {
+        <a class="header-link icon-link account-link" routerLink="/login">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-3.3 0-9 1.7-9 5v2h18v-2c0-3.3-5.7-5-9-5Z" /></svg>
+          <span>Sign in</span>
+        </a>
+      }
+    </nav>
+  </div>
+</header>
+
+<main id="main-content" class="site-main" tabindex="-1">
+  @if (sessionError()) {
+    <p class="alert page-alert" role="status">{{ sessionError() }}</p>
+  }
+  @if (logoutError()) {
+    <p class="alert page-alert" role="alert">{{ logoutError() }}</p>
+  }
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="wordmark small" routerLink="/">EstateVero</a>
+    <nav aria-label="Footer">
+      <a routerLink="/terms">Terms &amp; Privacy</a>
+      @if (!user()) {
+        <a routerLink="/login">Sign in</a>
+      } @else {
+        <a routerLink="/account/dashboard">My account</a>
+      }
+    </nav>
+    <p class="copyright">&copy; {{ year }} EstateVero</p>
+  </div>
+</footer>

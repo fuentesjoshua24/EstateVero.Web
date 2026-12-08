@@ -1,0 +1,62 @@
+<header class="page-header">
+  <p class="eyebrow">Moderation</p>
+  <h1>Reported properties</h1>
+  <p>Check the listing, then close the report. Removing a listing closes all its reports.</p>
+</header>
+
+@if (listingId) { <p class="back">Showing one listing only. <a href="/admin/reports">Show all reports</a></p> }
+@if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
+@if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+
+<article class="panel">
+  <div class="panel-header">
+    <div class="filter-tabs" role="group" aria-label="Filter by status">
+      @for (tab of tabs; track tab.label) {
+        <button type="button" [class.active]="status() === tab.status" [attr.aria-pressed]="status() === tab.status" (click)="filter(tab.status)">{{ tab.label }}</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="empty" role="status">Loading…</p>
+  } @else if (!items().length) {
+    @if (!error()) { <p class="empty">{{ status() === 'Open' ? 'No open reports.' : 'No reports found.' }}</p> }
+  } @else {
+    <ul class="rows">
+      @for (r of items(); track r.id) {
+        <li class="report">
+          <h2><a [routerLink]="['/admin/listings', r.listingId]">{{ r.listingTitle }}</a></h2>
+          <p><span [class]="statusBadges[r.status]">{{ statusLabels[r.status] }}</span>{{ ' ' }}<strong>{{ reasonLabels[r.reason] }}</strong></p>
+          @if (r.details) { <p class="description">{{ r.details }}</p> }
+          <small>Reported by {{ r.reporterName }} ({{ r.reporterEmail }}) on {{ r.createdAt | date: 'MMM d, y, h:mm a' : '+0800' }}</small>
+          <small>Listing: {{ listingStatusLabels[r.listingStatus] }}, seller {{ r.sellerEmail }}</small>
+          @if (r.reviewedAt) { <small>Closed {{ r.reviewedAt | date: 'MMM d, y, h:mm a' : '+0800' }}{{ r.reviewNote ? ': ' + r.reviewNote : '' }}</small> }
+          @if (reviewing() === r.id) {
+            <div class="review-form">
+              <div class="form-field">
+                <label for="note">Internal note <span class="optional">(optional, administrators only)</span></label>
+                <textarea id="note" [formControl]="note" [attr.maxlength]="noteMaxLength"></textarea>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="review(r, 'ActionTaken')">Action taken</button>
+                <button class="btn btn-secondary btn-sm" type="button" [disabled]="busy()" (click)="review(r, 'Dismissed')">Dismiss</button>
+                <button class="btn btn-secondary btn-sm" type="button" [disabled]="busy()" (click)="reviewing.set(null)">Cancel</button>
+              </div>
+            </div>
+          } @else if (r.canReview) {
+            <div class="actions"><button class="btn btn-secondary btn-sm" type="button" (click)="startReview(r)">Close report…</button></div>
+          } @else if (r.status === 'Open') {
+            <small>You are part of this report, so another administrator must review it.</small>
+          }
+        </li>
+      }
+    </ul>
+    @if (totalPages() > 1) {
+      <nav class="pager" aria-label="Pages">
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() <= 1" (click)="load(page() - 1)">Previous</button>
+        <span>Page {{ page() }} of {{ totalPages() }}</span>
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() >= totalPages()" (click)="load(page() + 1)">Next</button>
+      </nav>
+    }
+  }
+</article>

@@ -1,0 +1,74 @@
+<header class="page-header">
+  <h1>Overview</h1>
+  @if (user(); as currentUser) {
+    <p class="subtitle">Signed in as {{ fullName(currentUser) }} ({{ currentUser.email }}), administrator.</p>
+  }
+</header>
+
+<section class="panel panel-body" aria-labelledby="queue-title">
+  <h2 id="queue-title">Waiting for review</h2>
+  @if (summaryError()) {
+    <p class="alert" role="alert">{{ summaryError() }}</p>
+  } @else if (summary(); as s) {
+    <ul class="queue">
+      <li>
+        <a routerLink="/admin/listings">
+          <strong>{{ s.pendingListings }}</strong>{{ ' ' }}
+          <span>{{ s.pendingListings === 1 ? 'listing' : 'listings' }} pending review</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/admin/agent-licenses">
+          <strong>{{ s.unverifiedLicenses }}</strong>{{ ' ' }}
+          <span>agent {{ s.unverifiedLicenses === 1 ? 'license' : 'licenses' }} to verify</span>
+        </a>
+      </li>
+      @if (s.unverifiedAgencies) {
+        <li>
+          <a routerLink="/admin/agent-licenses">
+            <strong>{{ s.unverifiedAgencies }}</strong>{{ ' ' }}
+            <span>{{ s.unverifiedAgencies === 1 ? 'agency' : 'agencies' }} to verify</span>
+          </a>
+        </li>
+      }
+      <li>
+        <a routerLink="/admin/reports">
+          <strong>{{ s.openReports }}</strong>{{ ' ' }}
+          <span>open {{ s.openReports === 1 ? 'report' : 'reports' }}</span>
+        </a>
+      </li>
+    </ul>
+  } @else {
+    <p class="subtitle" role="status">Loading…</p>
+  }
+</section>
+
+<section class="panel panel-body" aria-labelledby="stats-title">
+  <h2 id="stats-title">Last 30 days</h2>
+  @if (statsError()) {
+    <p class="alert" role="alert">{{ statsError() }}</p>
+  } @else if (stats(); as s) {
+    <ul class="queue numbers">
+      <li><strong>{{ s.newMembers }}</strong>{{ ' ' }}<span>new {{ s.newMembers === 1 ? 'member' : 'members' }}, {{ s.members }} in total</span></li>
+      <li><strong>{{ s.approvedListings }}</strong>{{ ' ' }}<span>{{ s.approvedListings === 1 ? 'approval' : 'approvals' }}, {{ s.publicListings }} public now</span></li>
+      <li><strong>{{ s.inquiries }}</strong>{{ ' ' }}<span>{{ s.inquiries === 1 ? 'inquiry' : 'inquiries' }} sent</span></li>
+    </ul>
+    <p class="more"><a routerLink="/admin/analytics">See analytics</a></p>
+  } @else {
+    <p class="subtitle" role="status">Loading…</p>
+  }
+</section>
+
+<section class="panel panel-body" aria-labelledby="pages-title">
+  <h2 id="pages-title">Admin pages</h2>
+  <ul class="page-list">
+    @for (page of pages; track page.path) {
+      <li>
+        <a [routerLink]="page.path">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="page.icon" /></svg>
+          {{ page.label }}
+        </a>
+      </li>
+    }
+  </ul>
+</section>
