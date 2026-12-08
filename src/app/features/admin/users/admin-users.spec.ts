@@ -119,7 +119,7 @@ describe('AdminUsers', () => {
 
     button(el, 'Create reset link')!.click();
     http.expectOne(`${API}/admin/users/${member.id}/password-reset-link`)
-      .flush({ link: 'http://localhost:4300/reset-password#email=p&token=t', expiresAt: '2030-01-01T01:00:00Z' });
+      .flush({ link: 'http://localhost:4200/reset-password#email=p&token=t', expiresAt: '2030-01-01T01:00:00Z' });
     await settle();
     expect(el.querySelector<HTMLInputElement>('#reset-link')?.value).toContain('/reset-password#email=p&token=t');
   });

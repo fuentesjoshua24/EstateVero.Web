@@ -112,7 +112,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4300`. In development the app calls the API at `http://localhost:5100` directly.
+Open `http://localhost:4200`. In development the app calls the API at `http://localhost:5100` directly.
 
 ## Tests
 

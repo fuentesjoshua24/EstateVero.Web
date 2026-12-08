@@ -75,7 +75,7 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "port": 4300 },
+          "options": { "port": 4200 },
           "configurations": {
             "production": {
               "buildTarget": "EstateVero.Web:build:production"

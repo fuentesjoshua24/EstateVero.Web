@@ -11,6 +11,6 @@
     "not_found_handling": "single-page-application"
   },
   "vars": {
-    "API_ORIGIN": "https://estatevero-api.example.invalid" // TODO: set to the hosted EstateVero API origin before deploying
+    "API_ORIGIN": "https://iconnect-api.runasp.net" // Test host. Change it when EstateVero has its own API address.
   }
 }

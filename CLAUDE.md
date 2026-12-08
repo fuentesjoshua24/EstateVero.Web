@@ -55,7 +55,7 @@ Cloudflare Worker, test harness) was ported from ClothingHub and reduced to two 
 | Payments | PayMongo / Xendit (GCash, cards) – later batch, setup only |
 | Backend tests | xUnit + `WebApplicationFactory` against a real `estatevero_test` SQL Server database |
 
-Local ports: API `http://localhost:5100`, web `http://localhost:4300`.
+Local ports: API `http://localhost:5100`, web `http://localhost:4200`.
 
 Do not add packages for what the framework already does (validation, mapping, mediator, rate limiting).
 
