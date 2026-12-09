@@ -4,7 +4,7 @@ EstateVero is a real estate marketplace for the Philippines. Members search, sav
 sale or rent, and post their own listings after seller verification. Administrators moderate listings, verify
 sellers and agents, and manage plans, prices and promotions. The product plan is
 [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) (EstateVero.Web repository); coding standards are in `CLAUDE.md`.
-The purpose, main steps, flows, architecture, domain model and security review are in [`docs/OVERVIEW.md`](docs/OVERVIEW.md).
+The purpose, main steps, flows, architecture, domain model and security review are in `documentation/OVERVIEW.md` (EstateVero.API repository).
 
 > This README is kept identical in `EstateVero.Web` and `EstateVero.API`.
 
@@ -59,7 +59,7 @@ the marketplace's needs. Nothing is deployed yet.
 | Advertising on the home page, search and property pages, always labelled | Campaigns are entered by administrators, who record the payment they received themselves; views and clicks are counted |
 
 The first release (free listings) was complete with Batch 6. What is left before going live is the launch checklist in
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+`documentation/DEPLOYMENT.md` (EstateVero.API repository).
 
 Batch 9 was the last batch of the plan. Ideas for later are under "Future enhancements" in `docs/REQUIREMENTS.md`.
 
