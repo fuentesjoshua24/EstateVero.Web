@@ -29,7 +29,8 @@ Cloudflare Worker, test harness) was ported from ClothingHub and reduced to two 
 6. New feature = new tests in both repositories.
 7. **Any change to the database, operational seed data, or an application flow ships with both of these, in the
    same change:**
-   - `docs/UML.md` updated (ER and sequence diagrams, "last updated" line), copied to both repositories, and every
+   - `UML.md` updated (ER and sequence diagrams, "last updated" line), and `OVERVIEW.md` when a screen or business
+     flow changes. Both live in `documentation/` (EstateVero.API) and `docs/` (EstateVero.Web), copied to both, and every
      Mermaid block still parses.
    - The deploy script regenerated with `EstateVero.API/deploy/generate-migration-script.ps1` (never
      `dotnet ef migrations script` alone: it lacks the SET options). Test with `sqlcmd -b` on local
@@ -109,10 +110,10 @@ Do not add packages for what the framework already does (validation, mapping, me
 * Settings (`StoreSetting` definitions) hold admin-editable limits such as `listings.max-images`; each definition
   validates its own range.
 * Images: never in SQL Server. Store through `IImageStorage`, accept only JPEG/PNG/WebP detected from the bytes
-  (`ImageStorage.Detect`), within the size setting, served from `/api/media/*`. Delete the file only after the row
+  (`ImageStorage.Detect`), without their metadata (`ImageMetadata.Remove`: GPS), within the size setting, served from `/api/media/*`. Delete the file only after the row
   is gone. Verification documents are private and never served from the public media path.
 * Migrations run at startup only when `Database:ApplyMigrationsOnStartup` is `true` (on in Development and Production,
-  off by default elsewhere; see docs/DEPLOYMENT.md). Responses under
+  off by default elsewhere; see DEPLOYMENT.md in `documentation/` or `docs/`). Responses under
   private API prefixes are `no-store` (`SecurityHeadersMiddleware`).
 * Security events go through `SecurityLog` (`[LoggerMessage]`, EventIds 5001–5099). Log ids, never passwords,
   tokens, email addresses or phone numbers.

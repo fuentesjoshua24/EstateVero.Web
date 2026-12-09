@@ -4,6 +4,7 @@ EstateVero is a real estate marketplace for the Philippines. Members search, sav
 sale or rent, and post their own listings after seller verification. Administrators moderate listings, verify
 sellers and agents, and manage plans, prices and promotions. The product plan is
 [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) (EstateVero.Web repository); coding standards are in `CLAUDE.md`.
+The purpose, main steps, flows, architecture, domain model and security review are in [`docs/OVERVIEW.md`](docs/OVERVIEW.md).
 
 > This README is kept identical in `EstateVero.Web` and `EstateVero.API`.
 
@@ -29,8 +30,8 @@ the marketplace's needs. Nothing is deployed yet.
 | Audit log of account and setting changes | Written in the same transaction as the change |
 | First administrator created from `Bootstrap:*` settings | See setup below |
 | Seller profile on first "Post a property": owner, or PRC-licensed broker / salesperson with PRC ID photo | PRC ID stored privately (`Storage:PrivatePath`); only administrators can open it |
-| Listing drafts: sale or rent, category-driven required fields, address and manual map pin, amenities | Pin placed on a map, or typed as latitude/longitude |
-| Photos and floor plans: upload, cover, order, delete | JPEG/PNG/WebP detected from the bytes; limits from admin settings |
+| Listing drafts: sale or rent, category-driven required fields, address and manual map pin, amenities | Pin placed on a map, or typed as latitude/longitude. A member can keep 20 unfinished listings (admin setting; archived drafts count) |
+| Photos and floor plans: upload, cover, order, delete | JPEG/PNG/WebP detected from the bytes; limits from admin settings. GPS position and other hidden data are removed before the file is stored |
 | Submit for review with ownership declaration; withdraw, archive, restore, delete never-submitted drafts; My listings | A listing is public only after approval |
 | Admin moderation: review queue, approve, reject or remove with a reason; overview counts | Decisions carry the reviewed version (409 if the seller changed it); never your own listing; seller notified, audited |
 | Agent verifications: PRC details and private ID photo, verify, reject or revoke | A rejected agent cannot post until they correct the license or upload a new ID |

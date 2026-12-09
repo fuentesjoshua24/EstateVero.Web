@@ -98,6 +98,19 @@ expect(el.querySelector('h1')?.textContent).toContain('New listing');
     expect(el.textContent).toContain('This listing is published.');
   });
 
+  it('keeps what was typed and shows why when there are too many unfinished listings', async () => {
+    await setup(null);
+    type('#title', 'One draft too many');
+    select('#category', 'cat-house');
+    saveForm();
+    http.expectOne(`${API}/account/listings`).flush(
+      { title: 'You have 20 unfinished listings. The limit is 20.' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('You have 20 unfinished listings.');
+    expect(field('#title').value).toBe('One draft too many');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('sends members without a seller profile to complete it', async () => {
     await setup(null);
     type('#title', 'House for sale');
