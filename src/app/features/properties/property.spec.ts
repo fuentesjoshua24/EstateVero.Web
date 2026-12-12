@@ -60,12 +60,75 @@ describe('Property', () => {
     expect(el.querySelector('.seller a')?.getAttribute('href')).toBe('/login?returnUrl=%2Fproperties%2Flisting-1');
   });
 
-  it('switches photos', async () => {
+  describe('photo carousel', () => {
+    const photoAlt = () => el.querySelector('.photo img')?.getAttribute('alt');
+    const carousel = () => el.querySelector<HTMLElement>('section.carousel')!;
+    const pointer = (type: string, clientX: number) =>
+      carousel().dispatchEvent(new MouseEvent(type, { bubbles: true, clientX }));
+
+    it('shows one photo at a time instead of a row of thumbnails, and moves with the arrows', async () => {
+      await setup(property());
+      expect(el.querySelector('.thumbs')).toBeNull();
+      expect(el.querySelectorAll('.photo img').length).toBe(1);
+
+      el.querySelector<HTMLButtonElement>('.carousel [aria-label="Next photo"]')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('.photo img')?.getAttribute('src')).toBe('http://localhost:5100/api/media/listings/l/2.jpg');
+      expect(photoAlt()).toBe('Floor plan, 2 of 2');
+      expect(el.querySelector('.photo-hint')?.textContent?.trim()).toBe('2 / 2');
+
+      el.querySelector<HTMLButtonElement>('.carousel [aria-label="Next photo"]')!.click(); // wraps to the first
+      fixture.detectChanges();
+      expect(photoAlt()).toBe('Photo, 1 of 2');
+
+      el.querySelector<HTMLButtonElement>('.carousel [aria-label="Previous photo"]')!.click(); // wraps to the last
+      fixture.detectChanges();
+      expect(photoAlt()).toBe('Floor plan, 2 of 2');
+    });
+
+    it('moves with the arrow keys and with a swipe, which does not open the viewer', async () => {
+      await setup(property());
+      carousel().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      fixture.detectChanges();
+      expect(photoAlt()).toBe('Floor plan, 2 of 2');
+
+      pointer('pointerdown', 100);
+      pointer('pointerup', 200); // swipe right: previous
+      el.querySelector<HTMLButtonElement>('button.photo')!.click(); // the click that ends a mouse swipe
+      await settle();
+      expect(photoAlt()).toBe('Photo, 1 of 2');
+      expect(el.querySelector('app-photo-viewer')).toBeNull();
+    });
+
+    it('shows no arrows for a single photo', async () => {
+      const single = property();
+      await setup(property({ images: [single.images[0]] }));
+      expect(el.querySelector('.carousel [aria-label="Next photo"]')).toBeNull();
+      expect(el.querySelector('.photo-hint')?.textContent?.trim()).toBe('View larger');
+    });
+  });
+
+  it('opens the photo in a larger viewer instead of another website, and keeps the photo chosen there', async () => {
     await setup(property());
-    el.querySelector<HTMLButtonElement>('[aria-label="Show floor plan 2"]')!.click();
-    fixture.detectChanges();
-    expect(el.querySelector('.photo img')?.getAttribute('src')).toBe('http://localhost:5100/api/media/listings/l/2.jpg');
+    const photo = el.querySelector<HTMLButtonElement>('button.photo')!;
+    expect(el.querySelector('a.photo')).toBeNull();
+    expect(photo.getAttribute('aria-label')).toBe('View Photo, 1 of 2 larger');
+    expect(photo.querySelector('.photo-hint')?.textContent?.trim()).toBe('1 / 2');
+
+    photo.click();
+    await settle();
+    expect(el.querySelector('app-photo-viewer dialog')).not.toBeNull();
+    expect(el.querySelector('.stage img')?.getAttribute('src')).toBe('http://localhost:5100/api/media/listings/l/1.jpg');
+
+    el.querySelector<HTMLButtonElement>('app-photo-viewer [aria-label="Next photo"]')!.click();
+    await settle();
+    expect(el.querySelector('.stage img')?.getAttribute('alt')).toBe('Floor plan, 2 of 2');
+
+    el.querySelector<HTMLButtonElement>('[aria-label="Close photos"]')!.click();
+    await settle();
+    expect(el.querySelector('app-photo-viewer')).toBeNull();
     expect(el.querySelector('.photo img')?.getAttribute('alt')).toBe('Floor plan, 2 of 2');
+    document.documentElement.style.overflow = '';
   });
 
   it('shows agents with their license status and the number to members', async () => {

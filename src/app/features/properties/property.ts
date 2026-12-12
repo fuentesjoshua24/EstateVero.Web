@@ -19,6 +19,8 @@ import { placeLabel, PublicListing } from '../../core/listings/public-listings.m
 import { PublicListingsService } from '../../core/listings/public-listings.service';
 import { AdBanner } from '../../shared/advertising/ad-banner';
 import { LocationMap, MapPoint } from '../../shared/map/location-map';
+import { PhotoViewer, ViewerPhoto } from '../../shared/photo-viewer/photo-viewer';
+import { SwipeTracker } from '../../shared/photo-viewer/swipe';
 import { ContactSeller } from './contact-seller';
 import { ReportListing } from './report-listing';
 import { SaveButton } from './save-button';
@@ -26,7 +28,7 @@ import { SaveButton } from './save-button';
 /** Public property page. The API decides what is shown: no exact address when hidden, no phone number for guests. */
 @Component({
   selector: 'app-property',
-  imports: [AdBanner, DatePipe, RouterLink, ContactSeller, LocationMap, ReportListing, SaveButton],
+  imports: [AdBanner, DatePipe, RouterLink, ContactSeller, LocationMap, PhotoViewer, ReportListing, SaveButton],
   templateUrl: './property.html',
   styleUrl: './property.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +56,18 @@ export class Property implements OnInit {
   readonly error = signal('');
   readonly imageIndex = signal(0);
 
+  readonly viewerOpen = signal(false);
+  readonly swipe = new SwipeTracker();
+
   readonly image = computed(() => this.listing()?.images[this.imageIndex()] ?? null);
+  /** Every photo with its text alternative, for the page and the full-screen viewer. */
+  readonly photos = computed<ViewerPhoto[]>(() => {
+    const images = this.listing()?.images ?? [];
+    return images.map((img, i) => ({
+      url: mediaUrl(img.url),
+      alt: `${img.kind === 'FloorPlan' ? 'Floor plan' : 'Photo'}, ${i + 1} of ${images.length}`,
+    }));
+  });
   readonly address = computed(() => {
     const l = this.listing();
     return l ? placeLabel(l.streetAddress, l.subdivisionName, l.barangay, l.city, l.province) : '';
@@ -63,6 +76,35 @@ export class Property implements OnInit {
     const l = this.listing();
     return l && l.latitude !== null && l.longitude !== null ? { latitude: l.latitude, longitude: l.longitude } : null;
   });
+
+  /** Photo carousel: arrows, swipes and the arrow keys move through the photos and wrap around at both ends. */
+  nextPhoto(): void {
+    const n = this.photos().length;
+    if (n > 1) this.imageIndex.set((this.imageIndex() + 1) % n);
+  }
+
+  previousPhoto(): void {
+    const n = this.photos().length;
+    if (n > 1) this.imageIndex.set((this.imageIndex() - 1 + n) % n);
+  }
+
+  onCarouselSwipe(event: PointerEvent): void {
+    const direction = this.swipe.up(event);
+    if (direction === -1) this.nextPhoto();
+    else if (direction === 1) this.previousPhoto();
+  }
+
+  onCarouselKey(event: KeyboardEvent): void {
+    if (event.key === 'ArrowRight') this.nextPhoto();
+    else if (event.key === 'ArrowLeft') this.previousPhoto();
+    else return;
+    event.preventDefault();
+  }
+
+  /** The click that ends a mouse swipe over the photo does not open the viewer. */
+  openViewer(): void {
+    if (this.swipe.takeClick()) this.viewerOpen.set(true);
+  }
 
   async ngOnInit(): Promise<void> {
     try {

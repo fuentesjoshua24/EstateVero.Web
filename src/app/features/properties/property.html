@@ -15,23 +15,28 @@
     <div class="layout">
       <div class="main">
         @if (image(); as img) {
-          <section aria-label="Photos">
-            <a class="photo" [href]="media(img.url)" target="_blank" rel="noopener">
-              <img [src]="media(img.url)" [alt]="(img.kind === 'FloorPlan' ? 'Floor plan' : 'Photo') + ', ' + (imageIndex() + 1) + ' of ' + l.images.length" />
-            </a>
+          <section class="carousel" aria-label="Photos" aria-roledescription="carousel" (keydown)="onCarouselKey($event)"
+            (pointerdown)="swipe.down($event)" (pointerup)="onCarouselSwipe($event)">
+            <button type="button" class="photo" aria-haspopup="dialog"
+              [attr.aria-label]="'View ' + photos()[imageIndex()].alt + ' larger'" (click)="openViewer()">
+              <img [src]="media(img.url)" [alt]="photos()[imageIndex()].alt" draggable="false" />
+              <span class="photo-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                @if (l.images.length > 1) { {{ imageIndex() + 1 }} / {{ l.images.length }} } @else { View larger }
+              </span>
+            </button>
             @if (l.images.length > 1) {
-              <ul class="thumbs">
-                @for (t of l.images; track t.id; let i = $index) {
-                  <li>
-                    <button type="button" [class.active]="i === imageIndex()" [attr.aria-pressed]="i === imageIndex()"
-                      [attr.aria-label]="'Show ' + (t.kind === 'FloorPlan' ? 'floor plan' : 'photo') + ' ' + (i + 1)" (click)="imageIndex.set(i)">
-                      <img [src]="media(t.url)" alt="" loading="lazy" />
-                    </button>
-                  </li>
-                }
-              </ul>
+              <button type="button" class="slide prev" aria-label="Previous photo" (click)="previousPhoto()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
+              <button type="button" class="slide next" aria-label="Next photo" (click)="nextPhoto()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
             }
           </section>
+          @if (viewerOpen()) {
+            <app-photo-viewer [photos]="photos()" [(index)]="imageIndex" (closed)="viewerOpen.set(false)" />
+          }
         }
 
         <header class="heading">

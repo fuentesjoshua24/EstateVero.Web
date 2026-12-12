@@ -13,12 +13,24 @@
   .side { position: sticky; top: calc(var(--header-height) + 16px); }
 }
 
-.photo { display: block; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-accent-soft); }
+.photo { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-accent-soft); cursor: zoom-in; }
 .photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
-.thumbs { display: flex; gap: 8px; margin: 10px 0 0; padding: 4px; list-style: none; overflow-x: auto; }
-.thumbs button { display: block; padding: 0; border: 2px solid transparent; border-radius: var(--radius); background: transparent; cursor: pointer; }
-.thumbs button.active { border-color: var(--color-ink); }
-.thumbs img { display: block; width: 84px; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo-hint {
+  position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 999px; color: var(--color-ink); background: var(--color-surface);
+  box-shadow: var(--shadow-card); font-size: 12px; font-weight: 600;
+}
+.photo-hint svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.carousel { position: relative; touch-action: pan-y; user-select: none; }
+.slide {
+  position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--color-ink); background: var(--color-surface); box-shadow: var(--shadow-card); cursor: pointer;
+}
+.slide:hover { background: var(--color-surface-2); }
+.slide svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.slide.prev { left: 12px; }
+.slide.next { right: 12px; }
 
 .heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 20px 0; }
 .heading > div { min-width: 0; }

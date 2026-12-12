@@ -125,6 +125,58 @@ describe('Inquiry', () => {
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('');
   });
 
+  it('labels the other member, their number and the property', async () => {
+    await open(conversation({ side: 'Sent', otherName: 'Maria Dela Santos', otherPhone: '+639181234567' }));
+    expect(el.querySelector('h1')?.textContent).toBe('House in Teachers Village');
+    expect(el.querySelector('.page-header')?.textContent).toContain('Conversation with Maria Dela Santos (seller)');
+    expect(el.querySelector('#contact-title')?.textContent).toBe('Seller');
+    expect(el.querySelector('.avatar')?.textContent).toBe('MS');
+    expect(el.querySelector('.contact dt')?.textContent).toBe('Mobile number');
+    expect(el.querySelector('.contact dd a')?.getAttribute('href')).toBe('tel:+639181234567');
+    expect(el.querySelector('.contact .btn')?.textContent?.trim()).toBe('Call Maria');
+    expect(el.querySelector('.property a')?.getAttribute('href')).toBe('/properties/listing-1');
+    expect(el.querySelector('.property a')?.textContent?.trim()).toBe('View property');
+  });
+
+  it('says when no number was shared and links the seller to the listing', async () => {
+    await open(conversation());
+    expect(el.querySelector('#contact-title')?.textContent).toBe('Buyer');
+    expect(el.querySelector('.contact dd')?.textContent?.trim()).toBe('Not shared');
+    expect(el.querySelector('.contact .btn')).toBeNull();
+    expect(el.querySelector('.property a')?.textContent?.trim()).toBe('Manage listing');
+  });
+
+  it('groups messages by day in Philippine time and shows who wrote each', async () => {
+    await open(conversation({
+      messages: [
+        { id: 'm1', isMine: false, body: 'Is this still available?', createdAt: '2026-12-06T15:30:00Z' }, // Dec 6, 11:30 PM
+        { id: 'm2', isMine: true, body: 'Yes, it is.', createdAt: '2026-12-06T16:30:00Z' }, // Dec 7, 12:30 AM
+        { id: 'm3', isMine: false, body: 'Can I visit?', createdAt: '2026-12-07T01:00:00Z' }, // Dec 7, 9:00 AM
+      ],
+    }));
+    const days = [...el.querySelectorAll('.messages .day')].map((d) => d.textContent?.trim());
+    expect(days).toEqual(['Sunday, Dec 6, 2026', 'Monday, Dec 7, 2026']);
+    const bubbles = [...el.querySelectorAll('.messages .message small')].map((s) => s.textContent?.trim());
+    expect(bubbles).toEqual(['Pedro Cruz · 11:30 PM', 'You · 12:30 AM', 'Pedro Cruz · 9:00 AM']);
+    expect(el.querySelectorAll('.messages .mine').length).toBe(1);
+  });
+
+  it('counts characters and sends with Ctrl + Enter', async () => {
+    await open(conversation());
+    const box = el.querySelector<HTMLTextAreaElement>('#reply')!;
+    box.value = 'Hello';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.querySelector('#reply-help')?.textContent).toContain('5 / 2000');
+
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+    const request = http.expectOne(`${url}/messages`);
+    expect(request.request.body).toEqual({ message: 'Hello' });
+    request.flush(conversation());
+    await settle();
+    expect(el.querySelector('#reply-help')?.textContent).toContain('0 / 2000');
+  });
+
   it('saves the private lead record and keeps unsaved text when the conversation changes', async () => {
     const lead = { stage: LeadStages[0], note: null, followUpOn: null, canEdit: true };
     await open(conversation({ lead }));
@@ -176,7 +228,7 @@ describe('Inquiry', () => {
 
   it('explains an unavailable listing and a closed conversation', async () => {
     await open(conversation({ side: 'Sent', listingAvailable: false, canReply: false }));
-    expect(el.textContent).toContain('House in Teachers Village (no longer available)');
+    expect(el.querySelector('.property .badge')?.textContent).toBe('No longer available');
     expect(el.querySelector('a[href^="/properties/"]')).toBeNull();
     expect(el.querySelector('#reply')).toBeNull();
     expect(el.textContent).toContain('can no longer receive messages');
