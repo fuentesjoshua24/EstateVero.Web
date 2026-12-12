@@ -85,6 +85,19 @@ dotnet run
   `AdminLastName`). If an account with that email already exists it is promoted. Remove the password secret
   afterwards.
 
+To add local accounts without the bootstrap settings (for example a test administrator and a test member), open
+`deploy/user-insert-script.sql` (EstateVero.API repository) in SSMS, fill in the email, names, optional phone, password and
+`@IsAdmin` (1 = administrator, 0 = member), and execute it. Type the password itself: the script hashes it exactly
+like the API and stores only the hash. The account is active, its email is verified and the terms are accepted, so
+it can sign in at once. Run it again with other values for more accounts; an existing email is refused and nothing
+changes.
+
+* The database needs the EstateVero tables first: start the API once, or run `deploy/estatevero-migrations.sql`.
+  The script uses `estatevero_db`; change its `USE` line for another name.
+* It refuses connections that do not come from this computer. Never use it for production accounts: there the
+  first administrator comes from the `Bootstrap__*` settings, and everyone else registers or is invited.
+* Do not commit the file with a real password filled in.
+
 To send real email locally, add SMTP secrets (for Gmail, an app password):
 
 ```powershell

@@ -48,3 +48,7 @@ Thumbs.db
 .dev.vars.*
 .env
 .env.*
+
+# Local Wrangler state and personal Claude Code settings
+.wrangler/
+.claude/settings.local.json
