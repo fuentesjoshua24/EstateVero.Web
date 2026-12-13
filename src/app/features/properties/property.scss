@@ -14,7 +14,8 @@
 }
 
 .photo { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-accent-soft); cursor: zoom-in; }
-.photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
+/* Every image, floor plans included, fills the same 3:2 frame so the page stays uniform (edges may be trimmed). */
+.photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .photo-hint {
   position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px; border-radius: 999px; color: var(--color-ink); background: var(--color-surface);

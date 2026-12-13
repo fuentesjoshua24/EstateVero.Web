@@ -1,4 +1,4 @@
-import { ListingStatus } from '../listings/listings.models';
+import { ListingStatus, ListingType } from '../listings/listings.models';
 
 export const MESSAGE_MAX_LENGTH = 2000;
 
@@ -68,6 +68,11 @@ export interface Inquiry {
   listingId: string;
   listingTitle: string;
   listingAvailable: boolean;
+  /** Cover photo, price and type: always for the seller, for the buyer while the listing is public. */
+  listingCoverUrl: string | null;
+  listingPrice: number | null;
+  listingPriceNegotiable: boolean;
+  listingType: ListingType | null;
   side: InquirySide;
   otherName: string;
   otherPhone: string | null;

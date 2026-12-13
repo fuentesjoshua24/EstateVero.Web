@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EMAIL_MAX_LENGTH, isAdmin, NAME_MAX_LENGTH } from '../../core/auth/auth.models';
+import { PasswordToggle } from '../../shared/password-toggle/password-toggle';
 import { philippineMobile } from '../../shared/validators/phone.validators';
 import { AuthService } from '../../core/auth/auth.service';
 import { API_UNREACHABLE_MESSAGE, apiErrorMessage } from '../../core/http/api-error';
@@ -48,7 +48,7 @@ export function safeReturnUrl(value: string | null, fallback = '/'): string {
 /** Sign in, register, forgot password and reset password in one card. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, NgTemplateOutlet, RouterLink],
+  imports: [PasswordToggle, ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -156,10 +156,6 @@ export class Login {
     this.errorMessage.set('');
     this.successMessage.set('');
     this.showPassword.set(false);
-  }
-
-  togglePassword(): void {
-    this.showPassword.update((visible) => !visible);
   }
 
   submitLogin(): Promise<void> {

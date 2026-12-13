@@ -146,6 +146,22 @@ describe('Inquiry', () => {
     expect(el.querySelector('.property a')?.textContent?.trim()).toBe('Manage listing');
   });
 
+  it('shows the property photo and price from the API', async () => {
+    await open(conversation({
+      side: 'Sent', listingCoverUrl: '/api/media/listings/listing-1/cover.jpg', listingPrice: 25000, listingPriceNegotiable: true, listingType: 'ForRent',
+    }));
+    expect(el.querySelector<HTMLImageElement>('.property img.cover')?.getAttribute('src')).toMatch(/\/api\/media\/listings\/listing-1\/cover\.jpg$/);
+    expect(el.querySelector('.property-price .price')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('₱25,000/month');
+    expect(el.querySelector('.property-price > small')?.textContent?.trim()).toBe('For rent · Negotiable');
+  });
+
+  it('leaves out the photo and price when the API does not send them', async () => {
+    await open(conversation({ side: 'Sent', listingAvailable: false }));
+    expect(el.querySelector('.property img')).toBeNull();
+    expect(el.querySelector('.property-price')).toBeNull();
+    expect(el.querySelector('.property .badge')?.textContent).toBe('No longer available');
+  });
+
   it('groups messages by day in Philippine time and shows who wrote each', async () => {
     await open(conversation({
       messages: [

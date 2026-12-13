@@ -111,6 +111,23 @@ describe('Account', () => {
     http.expectNone(`${API}/users/me`);
   });
 
+  it('shows the passwords with the app eye buttons: the current one alone, the new one with its confirmation', async () => {
+    await setup(member);
+    const input = (id: string) => el.querySelector<HTMLInputElement>(id)!;
+    const toggles = el.querySelectorAll<HTMLButtonElement>('app-password-toggle button');
+    expect(toggles.length).toBe(2);
+    expect([...toggles].map((b) => b.getAttribute('aria-label'))).toEqual(['Show password', 'Show password']);
+
+    toggles[0].click();
+    fixture.detectChanges();
+    expect([input('#current-password').type, input('#new-password').type, input('#confirm-password').type]).toEqual(['text', 'password', 'password']);
+    expect(toggles[0].getAttribute('aria-label')).toBe('Hide password');
+
+    toggles[1].click();
+    fixture.detectChanges();
+    expect([input('#new-password').type, input('#confirm-password').type]).toEqual(['text', 'text']);
+  });
+
   it.each([
     ['member', member],
     ['administrator', administrator],

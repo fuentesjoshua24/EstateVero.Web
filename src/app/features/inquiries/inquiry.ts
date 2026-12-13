@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { Inquiry as InquiryModel, InquiryMessage, MESSAGE_MAX_LENGTH } from '../../core/inquiries/inquiries.models';
+import { formatPeso, LISTING_TYPE_LABELS, mediaUrl } from '../../core/listings/listings.models';
 import { InquiriesService } from '../../core/inquiries/inquiries.service';
 import { LeadPanel } from './lead-panel';
 
@@ -111,7 +112,14 @@ interface MessageDay {
 
             <section class="panel panel-body property" aria-labelledby="property-title">
               <h2 id="property-title" class="panel-title">Property</h2>
+              @if (i.listingCoverUrl) { <img class="cover" [src]="media(i.listingCoverUrl)" alt="" loading="lazy" /> }
               <p class="property-name">{{ i.listingTitle }}</p>
+              @if (i.listingType) {
+                <p class="property-price">
+                  <span class="price">{{ peso(i.listingPrice) }}@if (i.listingType === 'ForRent') { <small>/month</small> }</span>
+                  <small>{{ typeLabels[i.listingType] }}@if (i.listingPriceNegotiable) { · Negotiable }</small>
+                </p>
+              }
               @if (i.side === 'Received') {
                 <a class="btn btn-secondary btn-block" [routerLink]="['/account/listings', i.listingId]">Manage listing</a>
               } @else if (i.listingAvailable) {
@@ -178,7 +186,14 @@ interface MessageDay {
     dl { margin: 0 0 14px; }
     dt { color: var(--color-muted); font-size: 12px; }
     dd { margin: 2px 0 0; font-weight: 600; }
+    .cover { display: block; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 12px; border-radius: var(--radius);
+      object-fit: cover; background: var(--color-accent-soft); }
     .property-name { margin: 0 0 12px; color: var(--color-heading); font-weight: 600; overflow-wrap: anywhere; }
+    .property-name:has(+ .property-price) { margin-bottom: 4px; }
+    .property .property-price { display: grid; gap: 2px; margin: 0 0 14px; }
+    .property-price .price { color: var(--color-heading); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .property-price .price small { color: var(--color-muted); font-size: 13px; font-weight: 400; }
+    .property-price > small { color: var(--color-muted); font-size: 12px; }
     .property p { margin: 0 0 6px; font-size: 13px; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -189,6 +204,9 @@ export class Inquiry implements OnInit {
 
   readonly manila = MANILA;
   readonly maxLength = MESSAGE_MAX_LENGTH;
+  readonly media = mediaUrl;
+  readonly peso = formatPeso;
+  readonly typeLabels = LISTING_TYPE_LABELS;
   readonly inquiry = signal<InquiryModel | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');

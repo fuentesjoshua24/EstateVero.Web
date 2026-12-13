@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { AccountNav } from './account-nav';
 import { philippineMobile } from '../../shared/validators/phone.validators';
+import { PasswordToggle } from '../../shared/password-toggle/password-toggle';
 import {
   matchFields,
   newPasswordError,
@@ -23,7 +24,7 @@ const nameValidators = [Validators.required, Validators.maxLength(NAME_MAX_LENGT
  */
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, DatePipe, AccountNav],
+  imports: [ReactiveFormsModule, DatePipe, AccountNav, PasswordToggle],
   templateUrl: './account.html',
   styleUrl: './account.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +48,8 @@ export class Account implements OnInit {
 
   readonly error = signal('');
   readonly isSubmitting = signal(false);
+  readonly showCurrent = signal(false);
+  readonly showNew = signal(false);
 
   readonly profileForm = new FormGroup({
     firstName: new FormControl('', { nonNullable: true, validators: nameValidators }),
@@ -129,6 +132,8 @@ export class Account implements OnInit {
       await firstValueFrom(this.auth.changePassword(currentPassword, newPassword));
       // The API revoked every session for this account, including this one.
       this.form.reset();
+      this.showCurrent.set(false);
+      this.showNew.set(false);
       this.auth.clearSession();
       await this.router.navigate(['/login'], { replaceUrl: true, queryParams: { passwordChanged: 'true' } });
     } catch (error: unknown) {

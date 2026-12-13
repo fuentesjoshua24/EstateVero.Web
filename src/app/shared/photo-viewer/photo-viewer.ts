@@ -71,7 +71,8 @@ import { SwipeTracker } from './swipe';
     .viewer[open] { display: grid; place-items: center; }
     .viewer::backdrop { background: var(--backdrop-strong); }
 
-    /* The photo is as large as the screen allows, leaving room for the controls, never cropped or stretched. */
+    /* Every photo fills the same frame (3:2, as large as the screen allows, leaving room for the controls), so moving
+       between photos never jumps from a big one to a small one. Edges may be trimmed. */
     .stage {
       --gutter-x: clamp(8px, 7vw, 88px);
       --gutter-top: 64px;
@@ -86,11 +87,11 @@ import { SwipeTracker } from './swipe';
     }
     .stage img {
       display: block;
-      width: auto;
+      width: min(1200px, calc(100vw - 2 * var(--gutter-x)));
       height: auto;
-      max-width: min(1200px, calc(100vw - 2 * var(--gutter-x)));
+      aspect-ratio: 3 / 2;
       max-height: calc(100dvh - var(--gutter-top) - var(--gutter-bottom));
-      object-fit: contain;
+      object-fit: cover;
       border-radius: var(--radius);
     }
 

@@ -13,11 +13,7 @@ form { display: grid; gap: 18px; }
 }
 .input-wrap input::placeholder { color: var(--color-muted); }
 .input-wrap input:focus { border-color: var(--color-ink); box-shadow: var(--focus-ring); }
+/* Edge adds its own reveal button to password fields; these already have <app-password-toggle>, so it would be a second eye. */
+input::-ms-reveal, input::-ms-clear { display: none; }
 
-.password-toggle {
-  position: absolute; right: 6px; width: 38px; height: 38px; border: 0; border-radius: var(--radius);
-  display: grid; place-items: center; background: transparent; cursor: pointer;
-}
-.password-toggle:hover { background: var(--color-surface-2); }
-.password-toggle svg { width: 18px; fill: var(--color-muted); }
 .field-error { margin: -2px 0 0; }

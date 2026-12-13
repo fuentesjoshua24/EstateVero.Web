@@ -9,3 +9,8 @@
 .verification .hint { margin: 0; }
 
 .optional { color: var(--color-muted); font-weight: 400; }
+
+/* Room for the eye button (<app-password-toggle>), and no second eye from Edge's own reveal button. */
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 48px; }
+.password-wrap input::-ms-reveal, .password-wrap input::-ms-clear { display: none; }

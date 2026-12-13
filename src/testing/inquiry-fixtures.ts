@@ -10,7 +10,8 @@ export function inquiryRow(overrides: Partial<InquirySummary> = {}): InquirySumm
 
 export function conversation(overrides: Partial<Inquiry> = {}): Inquiry {
   return {
-    id: 'inquiry-1', listingId: 'listing-1', listingTitle: 'House in Teachers Village', listingAvailable: true, side: 'Received',
+    id: 'inquiry-1', listingId: 'listing-1', listingTitle: 'House in Teachers Village', listingAvailable: true,
+    listingCoverUrl: null, listingPrice: null, listingPriceNegotiable: false, listingType: null, side: 'Received',
     otherName: 'Pedro Cruz', otherPhone: null, canReply: true, unread: false,
     messages: [{ id: 'message-1', isMine: false, body: 'Is this still available?', createdAt: '2026-12-07T01:00:00Z' }],
     isLocked: false, lead: null, ...overrides,
