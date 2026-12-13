@@ -43,6 +43,9 @@
 }
 
 html, body { margin: 0; min-width: 320px; min-height: 100%; }
+/* Always keep room for the scrollbar, so short pages (sign in) and long ones (home, browse) line up and the header never
+   shifts sideways when a page loads or the photo viewer locks scrolling. */
+html { scrollbar-gutter: stable; }
 body {
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: var(--color-text);
